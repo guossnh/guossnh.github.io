@@ -3,7 +3,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const source = fs.readFileSync(path.join(__dirname, '../engine.js'), 'utf8');
-const rules = vm.runInNewContext(source + ';Junqi');
+const rules = vm.compileFunction(source + ';return Junqi')();
 const piece = (side, rank, open = true) => ({ side, rank, open });
 function fixture() {
   const game = rules.start();
@@ -84,7 +84,7 @@ for (const enemy of [0,7]) {
     assert.equal(rules.choose(g,'easy').to,8);
   }
 }
-// The hard opponent must recognize shelter and also know when to leave it.
+// The medium opponent must recognize shelter and also know when to leave it.
 for (const [from,rank,enemyAt,enemyRank] of [[12,8,7,9],[11,1,10,11],[11,7,10,0]]) {
   const g = fixture();
   g.turn = 'blue';
@@ -92,7 +92,7 @@ for (const [from,rank,enemyAt,enemyRank] of [[12,8,7,9],[11,1,10,11],[11,7,10,0]
   g.board[enemyAt] = piece('red',enemyRank);
   g.board[59] = piece('red',3,false);
   const before = JSON.stringify(g);
-  const action = rules.choose(g,'hard');
+  const action = rules.choose(g,'medium');
   assert.equal(action.from,from);
   if (enemyRank === 9) assert.ok(rules.camps.has(action.to));
   else assert.equal(action.to,enemyAt);

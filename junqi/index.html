@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>军棋翻翻棋</title><link rel="stylesheet" href="style.css"><script defer src="engine.js"></script><script defer src="game.js"></script></head>
-<body><header><a href="../#kids">← 小游戏</a><button id="rules">玩法说明</button></header>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>军棋翻翻棋</title><link rel="stylesheet" href="style.css"><script defer src="engine.js"></script><script defer src="sound.js"></script><script defer src="game.js"></script></head>
+<body><header><a href="../#kids">← 小游戏</a><div><button id="sound" aria-pressed="true">声音：开</button> <button id="rules">玩法说明</button></div></header>
 <main><section class="table"><div class="heading"><h1>军棋<span>翻翻棋</span></h1><b id="round"></b></div>
 <div id="notice" role="status" aria-live="polite"></div>
 <div class="frame"><div class="map"><svg id="routes" viewBox="0 0 500 780" preserveAspectRatio="none" aria-hidden="true"></svg><div id="board" aria-label="十二行五列陆战棋盘"></div></div></div></section>
 <aside><h2>人机对局</h2><div class="players"><strong>● 红方 · 你</strong><strong>● 蓝方 · 电脑</strong></div>
-<h3>电脑难度</h3><div class="switch" aria-label="电脑难度"><button data-level="easy">简单</button><button data-level="medium">中等</button><button data-level="hard">困难</button></div>
+<h3>电脑难度</h3><div class="switch" aria-label="电脑难度"><button data-level="easy">简单</button><button data-level="medium">中等</button></div>
 <section class="status" aria-live="polite"><h2 id="turn"></h2><p id="hint"></p></section><h3>上一步</h3><p id="last"></p><button id="reset">重新开局</button></aside></main>
 <dialog id="result" aria-labelledby="result-title" aria-describedby="result-detail">
   <span class="result-flag" aria-hidden="true">⚑</span>
@@ -17,7 +17,7 @@
   <h2 id="guide-title">翻翻棋玩法</h2>
   <h3>开局和回合</h3>
   <p>你执红先手，电脑执蓝。双方各 25 枚棋子，混洗后扣在棋盘上，10 个行营留空。每回合二选一：翻开任意一枚暗棋，或走一枚已翻开的己方棋子。翻出哪一方都算一步。</p>
-  <p>困难电脑会推演你的应对和它的下一步，利用行营避险，并寻找排雷、反吃和夺旗的机会。</p>
+  <p>中等电脑会推演你的应对和它的下一步，利用行营避险，并寻找排雷、反吃和夺旗的机会。</p>
   <h3>怎么看电脑走了哪里？</h3>
   <p>蓝色「翻」标出电脑翻开的棋子。「起」和「至」标出它走棋的起点和终点，交锋后即使棋子退场也会留标。棋盘上方会说明结果，直到你走下一步。</p>
   <h3>道路和落点</h3>

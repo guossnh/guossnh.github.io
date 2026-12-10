@@ -53,6 +53,7 @@ function act(move) {
   const mover = game.board[move.from];
   if (!Junqi.play(game,move)) return;
   const result = game.board[move.to];
+  JunqiSound.announce(game, mover, target);
   let log;
   if (!mover) log = actor+'翻出了'+label(target);
   else if (target?.rank === 11 && result === target) log = label(mover)+'触雷退场，'+label(target)+'留在原位';
@@ -97,6 +98,7 @@ function clickCell(i) {
 }
 function reset() {
   clearTimeout(timer);
+  JunqiSound.stop();
   game = Junqi.start();
   selected = computerMove = null;
   el('notice').textContent = '红方先手 · 点一枚暗棋开始';

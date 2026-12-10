@@ -95,7 +95,7 @@ const Junqi = (() => {
   }
   // Score changes from the moving side's point of view. Concealed pieces
   // only block routes; their ranks and colors do not enter this evaluation.
-  function hardChoice(board, side, options) {
+  function lookAheadChoice(board, side, options) {
     const worth = [10000,7,2,3,4,5,6,8,11,15,9,10];
     const objectives = {red: [], blue: []};
     board.forEach((p,i) => {
@@ -158,18 +158,17 @@ const Junqi = (() => {
   }
   function choose(game,level) {
     const options = moves(game.board,game.turn);
-    if (level === 'hard') return hardChoice(game.board,game.turn,options);
+    if (level === 'medium') return lookAheadChoice(game.board,game.turn,options);
     const opponent = other(game.turn);
-    function risk(board,landing) {
+    function risk(board) {
       let highest = 0;
       for (const reply of moves(board,opponent)) {
         if (reply.from === undefined || !board[reply.to]) continue;
-        if (level === 'easy' && reply.to !== landing) continue;
         highest = Math.max(highest,gain(board,reply));
       }
       return highest;
     }
-    const flipScore = level === 'easy' ? 0.6 : 1 - 0.85 * risk(game.board);
+    const flipScore = 1 - 0.85 * risk(game.board);
     let best, high = -Infinity;
     for (const move of options) {
       let score = flipScore;
@@ -178,9 +177,9 @@ const Junqi = (() => {
         score = gain(game.board,move);
         const next = game.board.slice();
         resolve(next,move);
-        score -= (level === 'easy' ? 0.55 : 0.85) * risk(next,move.to);
+        score -= 0.85 * risk(next);
       }
-      score += Math.random() * (level === 'easy' ? 1.4 : 0.8);
+      score += Math.random() * 0.8;
       if (score > high) { high = score; best = move; }
     }
     return best;
