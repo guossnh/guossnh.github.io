@@ -17,7 +17,7 @@ const JunqiSound = (() => {
     if (busy || !queue.length) return;
     const current = generation;
     busy = true;
-    player.src = 'audio/' + queue.shift() + '.mp3';
+    player.src = 'audio/' + queue.shift() + '-sfx.mp3';
     function finish() {
       if (current !== generation) return;
       busy = false;
@@ -28,7 +28,7 @@ const JunqiSound = (() => {
   }
 
   // Start this same media element on a user gesture so later computer moves
-  // can speak on mobile browsers that require an initial playback gesture.
+  // can play effects on mobile browsers that require an initial playback gesture.
   document.addEventListener('click', () => {
     if (!enabled || busy) return;
     player.src = 'data:audio/wav;base64,UklGRiYAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQIAAAAAAA==';
