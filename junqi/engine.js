@@ -93,8 +93,72 @@ const Junqi = (() => {
     resolve(next,move);
     return (next[move.to] !== q ? value(q) : 0) - (next[move.to] !== p ? value(p) : 0);
   }
+  // Score changes from the moving side's point of view. Concealed pieces
+  // only block routes; their ranks and colors do not enter this evaluation.
+  function hardChoice(board, side, options) {
+    const worth = [10000,7,2,3,4,5,6,8,11,15,9,10];
+    const objectives = {red: [], blue: []};
+    board.forEach((p,i) => {
+      if (p?.open) objectives[other(p.side)].push({rank:p.rank, at:i});
+    });
+    function position(p, at) {
+      let pressure = 0;
+      for (const target of objectives[p.side]) {
+        const distance = Math.abs(at % cols - target.at % cols)
+          + Math.abs(Math.floor(at / cols) - Math.floor(target.at / cols));
+        let weight = 0;
+        if (target.rank === flag) weight = 3;
+        else if (target.rank === mine && (p.rank === 1 || p.rank === bomb)) weight = 4;
+        else if (target.rank < p.rank && target.rank < bomb) weight = 1.5;
+        pressure = Math.max(pressure, weight / (1 + distance));
+      }
+      return pressure + (camps.has(at) ? 0.45 + worth[p.rank] * 0.05 : 0);
+    }
+    function choices(state, legal) {
+      const scored = [];
+      const flips = [];
+      for (const move of legal) {
+        if (move.from === undefined) {
+          flips.push(move);
+          continue;
+        }
+        const mover = state[move.from], target = state[move.to];
+        const next = state.slice();
+        resolve(next,move);
+        const survivor = next[move.to];
+        let score = -position(mover,move.from);
+        if (target && survivor !== target) score += worth[target.rank];
+        if (survivor === mover) score += position(mover,move.to);
+        else score -= worth[mover.rank];
+        scored.push({move,next,score,win:target?.rank === flag});
+      }
+      // Group flips into one unknown outcome. Looking ahead treats a flip
+      // as spending a turn, without reading the piece it would reveal.
+      if (flips.length) scored.push({move:flips[Math.floor(Math.random()*flips.length)],next:state,score:0.35});
+      return scored;
+    }
+    function reply(state, player, depth) {
+      const replies = choices(state,moves(state,player));
+      if (!replies.length) return -10000;
+      replies.sort((a,b) => b.score-a.score);
+      if (replies[0].win || depth === 1) return replies[0].score;
+      let best = -Infinity;
+      for (const candidate of replies.slice(0,5)) {
+        best = Math.max(best,candidate.score - 0.85 * reply(candidate.next,other(player),depth-1));
+      }
+      return best;
+    }
+    let best, high = -Infinity;
+    for (const candidate of choices(board,options)) {
+      if (candidate.win) return candidate.move;
+      const score = candidate.score - 0.93 * reply(candidate.next,other(side),2) + Math.random()*0.12;
+      if (score > high) { best = candidate.move; high = score; }
+    }
+    return best;
+  }
   function choose(game,level) {
     const options = moves(game.board,game.turn);
+    if (level === 'hard') return hardChoice(game.board,game.turn,options);
     const opponent = other(game.turn);
     function risk(board,landing) {
       let highest = 0;
