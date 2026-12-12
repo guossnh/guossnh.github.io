@@ -363,3 +363,11 @@ summary { cursor: pointer; }
   (orientation: landscape) and (max-height: 500px) and (max-width: 950px) {
   .guide { display: none; }
 }
+#feedback button {
+  font-size: 14px;
+  padding: 8px 10px;
+}
+@media (max-height: 290px) {
+  #overlay { gap: 3px; }
+  #overlay #hint { display: none; }
+}

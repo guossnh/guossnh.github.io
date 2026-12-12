@@ -17,8 +17,6 @@ let grid,
   spawnTimer,
   state,
   clock = 0;
-let audio,
-  sound = true;
 let freeze,
   fortify,
   cleanup,
@@ -68,23 +66,6 @@ function notify(text, seconds = 1.4) {
   messageTime = seconds;
 }
 
-function tone(freq, duration = 0.07) {
-  if (!sound || !audio || audio.state !== "running") return;
-  const osc = audio.createOscillator(),
-    gain = audio.createGain();
-  osc.type = "square";
-  osc.frequency.setValueAtTime(freq, audio.currentTime);
-  osc.frequency.exponentialRampToValueAtTime(
-    freq * 0.55,
-    audio.currentTime + duration,
-  );
-  gain.gain.setValueAtTime(0.035, audio.currentTime);
-  gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + duration);
-  osc.connect(gain);
-  gain.connect(audio.destination);
-  osc.start();
-  osc.stop(audio.currentTime + duration);
-}
 function hud() {
   for (const [id, v, n] of [
     ["stage", stage, 2],
@@ -96,6 +77,14 @@ function hud() {
 }
 function screen(mode, title = "", hint = "", action = "") {
   state = mode;
+  if (mode === "paused") feedback.stop();
+  if (["lost", "won", "clear"].includes(mode)) feedback.play(mode);
+  const settings = $("feedback");
+  if (mode === "paused") {
+    $("overlay").append(settings);
+  } else {
+    document.querySelector("header").append(settings);
+  }
   resetControls();
   choose.hidden = !["ready", "lost", "won"].includes(mode);
   if (!choose.hidden) menu();
@@ -136,8 +125,8 @@ function loadStage() {
   hud();
 }
 function action() {
-  if (!audio && window.AudioContext) audio = new AudioContext();
-  if (sound && audio?.state === "suspended") audio.resume().catch(() => {});
+  feedback.unlock();
+  if (state !== "paused") feedback.play("start");
   if (!choose.hidden) {
     const start =
       choose.value === "resume"
@@ -161,11 +150,6 @@ function pause() {
   if (state === "play") screen("paused", "已暂停", "战场已冻结", "继续游戏");
 }
 $("pause").onclick = pause;
-$("sound").onclick = () => {
-  sound = !sound;
-  $("sound").textContent = "声音 " + (sound ? "开" : "关");
-  $("sound").setAttribute("aria-pressed", sound);
-};
 const keys = {
   ArrowUp: "up",
   KeyW: "up",
@@ -353,11 +337,11 @@ function shoot(t) {
     speed: t.power || t.type === 2 ? 161 : 125,
   });
   t.cool = t.enemy ? 0.7 + Math.random() * 0.55 : 0.22;
-  if (!t.enemy) tone(180);
+  if (!t.enemy) feedback.play("fire");
 }
 function burst(x, y) {
   sparks.push({ x, y, age: 0 });
-  tone(85, 0.16);
+  feedback.play("explosion");
 }
 // Search full-width lanes. A brick can be cleared, water and steel require a detour.
 function route(t, target) {
@@ -480,7 +464,7 @@ function collect() {
   }
   prize = null;
   score += 500;
-  tone(660, 0.16);
+  feedback.play("pickup");
   hud();
   notify(label);
 }
@@ -524,6 +508,8 @@ function hit(b) {
         if (grid[row]?.[col] === cell) grid[row][col] = ".";
       }
     }
+    if (!b.owner.enemy && b.x >= 0 && b.y >= 0 && b.x < 208 && b.y < 208)
+      feedback.play(cell === "b" ? "brick" : "metal");
     sparks.push({ x: b.x, y: b.y, age: 0.13 });
     return true;
   }
@@ -534,9 +520,10 @@ function hit(b) {
   if (t.shield > 0) return true;
   if (--t.hp > 0) {
     t.flash = 0.12;
-    tone(290);
+    feedback.play("metal");
     return true;
   }
+  if (!t.enemy) feedback.play("damage");
   burst(t.x, t.y);
   if (t.enemy) {
     foes.splice(foes.indexOf(t), 1);
@@ -591,7 +578,8 @@ function update(dt) {
   const move = [...held.values()].reverse().find((k) => dirs[k]);
   if (move) {
     player.slide = tile(player.x, player.y) === "i" ? 0.14 : 0;
-    if (!walk(player, move, dt)) player.slide = 0;
+    if (walk(player, move, dt)) feedback.play("move");
+    else player.slide = 0;
   } else if (player.slide > 0) {
     player.slide -= dt;
     walk(player, player.dir, dt);

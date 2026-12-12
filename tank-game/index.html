@@ -4,13 +4,16 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>坦克大战 · 卓的个人空间</title>
-    <link rel="stylesheet" href="style.css?v=arcade2" />
+    <link rel="stylesheet" href="style.css?v=sound3" />
   </head>
   <body>
     <main>
       <header>
-        <a href="../">← 返回首页</a
-        ><button id="sound" aria-pressed="true">声音 开</button>
+        <a href="../">← 返回首页</a>
+        <div id="feedback">
+          <button id="sound" aria-pressed="true">声音 开</button>
+          <button id="vibration" hidden>震动 开</button>
+        </div>
       </header>
       <h1>坦克大战 <small>IRON OUTPOST</small></h1>
       <div class="machine">
@@ -63,7 +66,8 @@
       </details>
       <footer>方向键 / WASD 移动　·　空格开火　·　P 暂停</footer>
     </main>
-    <script src="levels.js?v=arcade2"></script>
-    <script src="game.js?v=arcade2"></script>
+    <script src="levels.js?v=sound3"></script>
+    <script src="feedback.js?v=sound3"></script>
+    <script src="game.js?v=sound3"></script>
   </body>
 </html>
