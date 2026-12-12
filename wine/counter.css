@@ -1,0 +1,308 @@
+:root {
+  --panel: #fff;
+  --muted: #eceef4;
+  --blue: #0862be;
+  --red: #cc3633;
+}
+:root.dark {
+  color-scheme: dark;
+  --page-bg: #111317;
+  --card-bg: #202329;
+  --panel: #202329;
+  --text-primary: #f3f4f6;
+  --text-secondary: #bec5d0;
+  --separator: #42464e;
+  --blue: #88beff;
+  --muted: #30353d;
+  --disabled-bg: #34383d;
+  --disabled-text: #adb5bf;
+}
+.dark .cup-badge,
+.dark .settle-cup-btn:not(:disabled) {
+  color: #ffd088;
+}
+.header {
+  background: var(--page-bg);
+  gap: 4px;
+}
+.header h1 {
+  font-size: clamp(16px, 5.4vw, 23px);
+  white-space: nowrap;
+}
+.header-actions {
+  gap: 5px;
+}
+.header-actions button {
+  padding: 0 10px;
+  font-size: 14px;
+  min-height: 42px;
+}
+button,
+select,
+input {
+  font: inherit;
+  touch-action: manipulation;
+}
+button,
+select,
+#download {
+  cursor: pointer;
+  border: 0;
+  border-radius: 11px;
+  min-height: 42px;
+  padding: 8px 12px;
+  background: var(--muted);
+  color: var(--blue);
+  font-weight: 650;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+[hidden] {
+  display: none !important;
+}
+#pause[aria-pressed="true"],
+#download,
+#shareBtn {
+  background: #1367cc;
+  color: white;
+}
+#warning,
+.danger {
+  color: #c92d2d;
+}
+.dark .danger,
+.dark #warning {
+  color: #ff9494;
+}
+#warning {
+  padding: 10px;
+}
+.players-container {
+  gap: 10px;
+}
+.player-main {
+  gap: 6px;
+}
+.player-name {
+  overflow-wrap: anywhere;
+}
+.compact .players-container {
+  gap: 4px;
+  grid-template-columns: 1fr;
+}
+.compact .player-card {
+  padding: 3px 8px;
+  border-radius: 12px;
+}
+.compact .player-main {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 5px;
+}
+.compact .player-name {
+  font-size: 17px;
+  flex: 1;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.compact .cup-badge {
+  font-size: 14px;
+  padding: 4px;
+}
+.compact .drink-count {
+  font-size: 21px;
+}
+.compact .drink-unit {
+  font-size: 12px;
+}
+.compact .drink-buttons {
+  grid-template-columns: 52px 56px;
+  gap: 6px;
+}
+.compact .drink-buttons button {
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  padding: 0;
+  font-size: 15px;
+}
+.compact .drink-buttons .increase {
+  font-size: 20px;
+}
+.compact .player-content {
+  gap: 6px;
+}
+.stat-item {
+  background: var(--page-bg);
+  overflow-wrap: anywhere;
+}
+.stats-grid {
+  grid-template-columns: 1fr 1fr;
+}
+.player-controls small {
+  color: var(--text-secondary);
+  padding: 0 8px;
+}
+dialog {
+  width: min(94vw, 480px);
+  max-height: 88dvh;
+  margin: auto;
+  border: none;
+  border-radius: 20px;
+  padding: 0 16px 20px;
+  background: var(--panel);
+  color: var(--text-primary);
+  overscroll-behavior: contain;
+}
+dialog::backdrop {
+  background: #10182980;
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+dialog header,
+.bar,
+.options label,
+.person,
+#events li,
+.favorite {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+dialog header {
+  position: sticky;
+  top: 0;
+  background: var(--panel);
+  z-index: 5;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--separator);
+  margin-bottom: 10px;
+}
+dialog h2 {
+  font-size: 20px;
+}
+dialog h3,
+details {
+  margin-top: 18px;
+}
+dialog p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+  margin: 10px 0;
+}
+dialog label,
+dialog button,
+dialog select {
+  font-size: 14px;
+}
+.options label,
+#events li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--separator);
+  min-height: 42px;
+}
+input[type="checkbox"] {
+  width: 20px;
+  height: 20px;
+  accent-color: #1267ce;
+  vertical-align: middle;
+}
+input:not([type="checkbox"]) {
+  border: 1px solid var(--separator);
+  padding: 9px 8px;
+  min-width: 0;
+  width: 100%;
+  color: inherit;
+  background: var(--page-bg);
+  border-radius: 9px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.person,
+.favorite {
+  margin: 7px 0;
+}
+.person button,
+.favorite button {
+  flex-shrink: 0;
+  padding: 6px 9px;
+}
+.handle {
+  touch-action: none;
+  font-size: 19px;
+  cursor: grab;
+}
+.person.over {
+  box-shadow: 0 -3px var(--blue);
+}
+summary {
+  cursor: pointer;
+  padding: 10px 0;
+  font-weight: 650;
+}
+#reset {
+  margin-top: 20px;
+  width: 100%;
+}
+#poster {
+  display: block;
+  width: 100%;
+  border-radius: 12px;
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+.bar {
+  margin: 10px 0;
+}
+#filter {
+  max-width: 62%;
+}
+#events li {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+#events time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+#download {
+  display: block;
+  text-align: center;
+  text-decoration: none;
+}
+#water {
+  padding: 24px;
+  text-align: center;
+}
+#water button {
+  margin-top: 20px;
+}
+@media (max-width: 360px) {
+  .header-actions button {
+    padding: 0 7px;
+    font-size: 13px;
+  }
+  .player-card {
+    padding: 10px 8px;
+  }
+  .compact .drink-unit {
+    display: none;
+  }
+  .compact .player-name {
+    font-size: 15px;
+  }
+  .person {
+    gap: 4px;
+  }
+  .person button {
+    padding: 6px;
+  }
+}
