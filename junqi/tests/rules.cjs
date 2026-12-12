@@ -152,3 +152,18 @@ assert.ok(sessions.canUndo(practice));
 practice.moves[1] = {to:48};
 assert.ok(!sessions.canUndo(practice));
 console.log('History limit, separate practice stats and undo restrictions passed.');
+
+// A red mine survives a blue railway attack on the same station, even on reload.
+const mineRecord = sessions.create('easy');
+mineRecord.initial.fill(null);
+mineRecord.initial[8] = piece('red',11);
+mineRecord.initial[5] = piece('blue',7);
+mineRecord.initial[50] = piece('red',7);
+mineRecord.initial[53] = piece('blue',3);
+mineRecord.moves = [{from:50,to:51},{from:5,to:8}];
+for (const step of [0,1,2,0,2]) {
+  const restored = sessions.restore(JSON.parse(JSON.stringify(mineRecord)),step);
+  assert.deepEqual(restored.board[8],piece('red',11));
+  assert.equal(restored.board[5] === null,step === 2);
+  assert.ok(!rules.moves(restored.board,'red').some(m => m.from === 8));
+}

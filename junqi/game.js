@@ -131,7 +131,12 @@ function render() {
     const terrain = Junqi.bases.has(i) ? '大本营' : Junqi.camps.has(i) ? '行营' : '兵站';
     btn.classList.toggle('target',targets.includes(i));
     btn.classList.toggle('selected',selected === i);
-    const mark = computerMove?.from === i ? '起' : computerMove?.to === i ? (computerMove.from === undefined ? '翻' : '至') : '';
+    let mark = '';
+    if (computerMove?.from === i) mark = '起';
+    if (computerMove?.to === i) {
+      if (computerMove.from === undefined) mark = '翻';
+      else mark = p?.rank === 11 ? '触雷' : '至';
+    }
     if (mark) btn.dataset.mark = mark;
     else delete btn.dataset.mark;
     btn.setAttribute('aria-label', Math.floor(i/Junqi.cols)+1+'行'+(i%Junqi.cols+1)+'列，'+terrain+'，'+title+(mark ? '，电脑上一步：'+mark : '')+(targets.includes(i)?'，可以走到这里':''));
