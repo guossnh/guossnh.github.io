@@ -35,8 +35,8 @@ const JunqiSound = (() => {
     player.play().catch(() => {});
   }, {capture:true, once:true});
 
-  toggle.onclick = () => {
-    enabled = !enabled;
+  function setEnabled(value) {
+    enabled = value;
     if (!enabled) stop();
     toggle.setAttribute('aria-pressed',String(enabled));
     toggle.textContent = enabled ? '声音：开' : '声音：关';
@@ -47,8 +47,15 @@ const JunqiSound = (() => {
     if (mover && target?.rank === 11 && !game.board.some(p => p?.rank === 11 && p.side === target.side)) {
       queue.push(mover.rank === 1 ? 'defused' : 'blasted');
     }
+    if (mover && target && target.rank !== 0) {
+      if (target.rank !== 11 && (mover.rank === 10 || target.rank === 10)) queue.push('bomb');
+      if (target.rank === 11 && game.board.some(p => p?.rank === 11 && p.side === target.side)) {
+        if (mover.rank === 1) queue.push('defused');
+        if (mover.rank === 10) queue.push('bomb');
+      }
+    }
     if (game.winner) queue.push(({red:'victory',blue:'defeat',draw:'draw'})[game.winner]);
     playNext();
   }
-  return {announce,stop};
+  return {announce,stop,setEnabled};
 })();

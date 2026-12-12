@@ -2,7 +2,100 @@ const el = id => document.getElementById(id);
 const levels = document.querySelectorAll('[data-level]');
 const team = side => side === 'red' ? '红方' : '蓝方';
 const label = p => team(p.side) + Junqi.names[p.rank];
-let game, selected, computerMove, timer, level = 'easy';
+const sessions = JunqiSession;
+const difficulty = {easy:'简单',medium:'中等'};
+const outcomes = {red:'你赢了！',blue:'电脑获胜',draw:'本局和棋'};
+let data, record, game, selected, computerMove, timer, reviewing = false;
+let storageReady = true;
+function save() {
+  if (!storageReady) return;
+  try {
+    localStorage.setItem(sessions.key,JSON.stringify(data));
+    el('saved').textContent = '已存至本机';
+  } catch {
+    el('saved').textContent = '存储不可用，进度未保存';
+  }
+}
+function schedule() {
+  clearTimeout(timer);
+  if (!reviewing && !game.winner && game.turn === 'blue') {
+    timer = setTimeout(() => act(Junqi.choose(game,record.level)),650);
+  }
+}
+function showRecord(entry, step = entry.moves.length) {
+  clearTimeout(timer);
+  JunqiSound.stop();
+  el('board').querySelectorAll('.ghost').forEach(node => node.remove());
+  el('board').getAnimations?.({subtree:true}).forEach(animation => animation.cancel());
+  record = entry;
+  game = sessions.restore(entry,step);
+  selected = null;
+  const last = record.moves[step-1];
+  computerMove = reviewing || game.turn === 'red' ? last : null;
+  el('last').textContent = last?.log || '红方先手';
+  el('notice').textContent = game.winner ? outcomes[game.winner] + ' ' + game.reason :
+    last?.notice || (entry.challenge === null ? '红方先手 · 点一枚暗棋开始' : sessions.challenges[entry.challenge].name + ' · 红方先走');
+  render();
+  schedule();
+}
+function refreshPanel() {
+  const practice = record.challenge !== null;
+  el('mode').textContent = (reviewing ? '复盘 · ' : '') + (practice ? sessions.challenges[record.challenge].name : '人机对局');
+  el('review').hidden = !reviewing;
+  el('cursor').textContent = game.steps + ' / ' + record.moves.length;
+  el('prev').disabled = !game.steps;
+  el('next').disabled = game.steps === record.moves.length;
+  el('return').hidden = !practice || reviewing;
+  el('undo').disabled = reviewing || !sessions.canUndo(record);
+  el('undo').textContent = '悔棋 (' + record.undos + ')';
+  el('reset').disabled = el('challenge').disabled = reviewing;
+  el('reset').textContent = practice ? '重试残局' : '重新开局';
+  levels.forEach(btn => {
+    btn.disabled = reviewing || !!game.winner;
+    btn.setAttribute('aria-pressed',String(btn.dataset.level === record.level));
+  });
+  const counts = {red:Array(12).fill(0), blue:Array(12).fill(0)};
+  for (const p of game.board) if (p) counts[p.side][p.rank]++;
+  el('counts').innerHTML = [11,1,10,9,8,7,6,5,4,3,2,0].map(rank =>
+    '<tr><td>'+Junqi.names[rank]+'</td><td>'+counts.red[rank]+'</td><td>'+counts.blue[rank]+'</td></tr>').join('');
+  const alerts = [];
+  if (counts.red[1] === 1 && counts.blue[11]) alerts.push('我方仅剩一名工兵');
+  if (!counts.red[11]) alerts.push('我方无雷，注意守旗');
+  if (!counts.blue[11]) alerts.push('敌雷已清，可夺旗');
+  el('alerts').textContent = game.winner ? '' : alerts.join(' · ');
+}
+function animateMove(move,mover,target) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cells = el('board').children;
+  const end = cells[move.to];
+  if (!end.animate) return;
+  if (!mover) {
+    end.animate([{rotate:'y 90deg'},{rotate:'y 0deg'}],240);
+    return;
+  }
+  const start = cells[move.from].getBoundingClientRect();
+  const finish = end.getBoundingClientRect();
+  const dx = start.x + start.width/2 - finish.x - finish.width/2;
+  const dy = start.y + start.height/2 - finish.y - finish.height/2;
+  const duration = Math.min(350,155 + Math.hypot(dx,dy)*0.38);
+  const ghost = document.createElement('span');
+  ghost.className = 'cell piece ghost '+mover.side;
+  ghost.textContent = Junqi.names[mover.rank];
+  ghost.style.left = end.style.left;
+  ghost.style.top = end.style.top;
+  el('board').append(ghost);
+  ghost.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration,easing:'ease-out'}).onfinish = () => ghost.remove();
+  if (game.board[move.to] === mover) {
+    end.animate([{opacity:0},{opacity:0}],duration);
+  }
+  if (target || Junqi.camps.has(move.to)) {
+    const blast = target && (mover.rank === 10 || target.rank === 10);
+    const color = blast ? '#ed8034' : target ? '#ffbb42' : '#5eb294';
+    end.animate([{boxShadow:'0 0 0 2px '+color,translate:blast?'3px 0':'0 0'},
+      {boxShadow:'0 0 14px 7px '+color,translate:blast?'-3px 0':'0 0'},
+      {boxShadow:'0 0 0 transparent',translate:'0 0'}],{delay:duration,duration:220});
+  }
+}
 const position = i => ({
   x: 50 + (i % Junqi.cols) * 100,
   y: 36 + Math.floor(i / Junqi.cols) * 60 + (i >= 30 ? 48 : 0)
@@ -17,6 +110,7 @@ function drawMap() {
   routes.innerHTML = lines.join('') + '<text x="150" y="400">山</text><text x="350" y="400">界</text>';
 }
 function render() {
+  refreshPanel();
   const legal = Junqi.moves(game.board,'red');
   const targets = legal.filter(m => selected !== null && m.from === selected).map(m => m.to);
   const board = el('board');
@@ -44,9 +138,15 @@ function render() {
     if (p && !p.open) btn.innerHTML = '<span>✥</span>';
     else btn.textContent = p ? Junqi.names[p.rank] : terrain;
   });
+  if (reviewing) {
+    el('round').textContent = '复盘 · 第 '+game.steps+' 步';
+    el('turn').textContent = '棋局复盘';
+    el('hint').textContent = '可逐步查看每次翻棋和移动。';
+    return;
+  }
   el('round').textContent = '第 '+(Math.ceil((game.steps + (game.winner ? 0 : 1))/2))+' 回合';
   el('turn').textContent = game.winner ? ({red:'你赢了！',blue:'电脑获胜',draw:'本局和棋'})[game.winner] : game.turn === 'red' ? '轮到你了' : '电脑思考中…';
-  el('hint').textContent = game.winner ? '点击重新开局，再来一盘。' : game.turn === 'blue' ? '蓝方正在选择下一步。' : selected !== null ? '点亮点移动，或点亮框攻击。' : '点击暗棋翻开，或选择你的红棋。';
+  el('hint').textContent = game.winner ? '可在战绩与复盘中回看本局。' : game.turn === 'blue' ? '蓝方正在选择下一步。' : selected !== null ? '点亮点移动，或点亮框攻击。' : '点击暗棋翻开，或选择你的红棋。';
 }
 function act(move) {
   const target = game.board[move.to], actor = team(game.turn);
@@ -72,22 +172,24 @@ function act(move) {
   } else {
     notice.textContent = game.winner ? '对局结束' : '电脑正在走棋…';
   }
+  record.moves.push({from:move.from,to:move.to,log:log+'。',notice:computerMove ? notice.textContent : log+'。'});
+  if (game.winner) sessions.finish(data,record,game.winner);
+  save();
   render();
+  animateMove(move,mover,target);
   if (game.winner) {
     const title = el('turn').textContent;
-    let reason = team(game.turn) + '已无棋可走。';
-    if (game.winner === 'draw') reason = '双方连续 80 步没有翻棋或交锋。';
-    else if (mover && target?.rank === 0) reason = label(mover) + '夺取了' + label(target) + '！';
+    const reason = game.reason + '。';
     el('result-title').textContent = title;
     el('result-detail').textContent = reason;
     el('result').dataset.outcome = game.winner;
     notice.textContent = title + '　' + reason;
-    if (el('guide').open) el('guide').close();
+    for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close();
     el('result').showModal();
-  } else if (game.turn === 'blue') timer = setTimeout(() => act(Junqi.choose(game,level)),650);
+  } else schedule();
 }
 function clickCell(i) {
-  if (game.winner || game.turn !== 'red') return;
+  if (reviewing || game.winner || game.turn !== 'red') return;
   const legal = Junqi.moves(game.board,'red');
   const action = legal.find(m => m.to === i && (m.from === undefined || m.from === selected));
   if (action) return act(action);
@@ -96,25 +198,102 @@ function clickCell(i) {
   if (selected === null && game.board[i]?.side === 'red' && !legal.some(m => m.from === i))
     el('hint').textContent = [0,11].includes(game.board[i].rank) ? Junqi.names[game.board[i].rank]+'固定在原位，不能移动。' : '这枚棋子当前不能移动，可以翻棋或另选红棋。';
 }
+function activate() {
+  reviewing = false;
+  showRecord(data.practice || data.normal);
+}
 function reset() {
-  clearTimeout(timer);
-  JunqiSound.stop();
-  game = Junqi.start();
-  selected = computerMove = null;
-  el('notice').textContent = '红方先手 · 点一枚暗棋开始';
-  el('last').textContent = '新棋局已就绪，红方先翻棋。';
-  render();
+  const next = sessions.create(record.level,record.challenge);
+  if (record.challenge === null) data.normal = next;
+  else data.practice = next;
+  save();
+  activate();
 }
 for (const btn of levels) btn.onclick = () => {
-  level = btn.dataset.level;
-  levels.forEach(b => b.setAttribute('aria-pressed',String(b === btn)));
+  record.level = btn.dataset.level;
+  refreshPanel();
+  save();
+};
+el('undo').onclick = () => {
+  if (reviewing || !sessions.canUndo(record)) return;
+  record.moves.splice(-2);
+  record.undos--;
+  save();
+  activate();
 };
 el('replay').onclick = () => {
   el('result').close();
   reset();
 };
-drawMap();
-levels[0].click();
-el('reset').onclick = () => { if (!game.steps || game.winner || confirm('结束当前对局并重新洗棋？')) reset(); };
+el('reset').onclick = () => {
+  if (!game.steps || game.winner || confirm('结束当前对局并重新开始？')) reset();
+};
 el('rules').onclick = () => el('guide').showModal();
-reset();
+el('history').onclick = () => {
+  const lines = Object.entries(data.stats).map(([level,[wins,losses,draws]]) => {
+    const total = wins + losses + draws;
+    const rate = total ? Math.round(100*wins/total)+'%' : '—';
+    return difficulty[level]+' · '+wins+'胜 '+losses+'负 '+draws+'和 · 胜率 '+rate;
+  });
+  lines.push('当前连胜 '+data.streak+' · 最长连胜 '+data.best);
+  el('stats').textContent = lines.join('\n');
+  el('matches').textContent = data.history.length ? '' : '完成一局后可在这里查看。';
+  for (const entry of data.history) {
+    const btn = document.createElement('button');
+    const name = sessions.challenges[entry.challenge]?.name || difficulty[entry.level];
+    btn.textContent = new Date(entry.date).toLocaleDateString()+' · '+name+' · '+outcomes[entry.winner]+' · '+entry.moves.length+'步';
+    btn.onclick = () => {
+      el('records').close();
+      reviewing = true;
+      showRecord(entry,0);
+    };
+    el('matches').append(btn);
+  }
+  el('records').showModal();
+};
+el('prev').onclick = () => showRecord(record,game.steps-1);
+el('next').onclick = () => showRecord(record,game.steps+1);
+el('exit').onclick = activate;
+el('challenge').onclick = () => el('puzzles').showModal();
+sessions.challenges.forEach(({name},i) => {
+  const btn = document.createElement('button');
+  btn.textContent = name;
+  btn.onclick = () => {
+    if (data.practice && !data.practice.winner && data.practice.steps && !confirm('结束当前残局，开始新挑战？')) return;
+    el('puzzles').close();
+    data.practice = sessions.create(record.level,i);
+    save();
+    activate();
+  };
+  el('list').append(btn);
+});
+el('return').onclick = () => {
+  data.practice = null;
+  save();
+  activate();
+};
+function loadSession() {
+  try {
+    data = sessions.load();
+    el('saved').textContent = '本机自动存档';
+  } catch {
+    storageReady = false;
+    data = sessions.fresh();
+    el('saved').textContent = '存档读取失败，本局暂存';
+  }
+  JunqiSound.setEnabled(data.sound);
+  activate();
+}
+el('sound').onclick = () => {
+  data.sound = !data.sound;
+  JunqiSound.setEnabled(data.sound);
+  save();
+};
+window.addEventListener('storage', event => {
+  if (event.key !== sessions.key) return;
+  if (el('result').open) el('result').close();
+  loadSession();
+});
+drawMap();
+loadSession();
+if (storageReady && !localStorage.getItem(sessions.key)) save();

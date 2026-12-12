@@ -1,12 +1,18 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>军棋翻翻棋</title><link rel="stylesheet" href="style.css"><script defer src="engine.js"></script><script defer src="sound.js"></script><script defer src="game.js"></script></head>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>军棋翻翻棋</title><link rel="stylesheet" href="style.css"><script defer src="engine.js"></script><script defer src="sound.js"></script><script defer src="session.js"></script><script defer src="game.js"></script></head>
 <body><header><a href="../#kids">← 小游戏</a><div><button id="sound" aria-pressed="true">声音：开</button> <button id="rules">玩法说明</button></div></header>
+<nav><button id="history">战绩与复盘</button><button id="challenge">残局挑战</button><span id="saved" role="status"></span></nav>
 <main><section class="table"><div class="heading"><h1>军棋<span>翻翻棋</span></h1><b id="round"></b></div>
 <div id="notice" role="status" aria-live="polite"></div>
-<div class="frame"><div class="map"><svg id="routes" viewBox="0 0 500 780" preserveAspectRatio="none" aria-hidden="true"></svg><div id="board" aria-label="十二行五列陆战棋盘"></div></div></div></section>
-<aside><h2>人机对局</h2><div class="players"><strong>● 红方 · 你</strong><strong>● 蓝方 · 电脑</strong></div>
+<div id="review" hidden><button id="prev">上一步</button><span id="cursor"></span><button id="next">下一步</button><button id="exit">退出复盘</button></div>
+<div class="frame"><div class="map"><svg id="routes" viewBox="0 0 500 780" preserveAspectRatio="none" aria-hidden="true"></svg><div id="board" aria-label="十二行五列陆战棋盘"></div></div></div><div id="alerts" role="status"></div></section>
+<aside><h2 id="mode">人机对局</h2><div class="players"><strong>● 红方 · 你</strong><strong>● 蓝方 · 电脑</strong></div>
 <h3>电脑难度</h3><div class="switch" aria-label="电脑难度"><button data-level="easy">简单</button><button data-level="medium">中等</button></div>
-<section class="status" aria-live="polite"><h2 id="turn"></h2><p id="hint"></p></section><h3>上一步</h3><p id="last"></p><button id="reset">重新开局</button></aside></main>
+<section class="status" aria-live="polite"><h2 id="turn"></h2><p id="hint"></p></section><h3>上一步</h3><p id="last"></p><div class="actions"><button id="undo">悔棋</button><button id="reset">重新开局</button></div>
+<button id="return" hidden>返回普通对局</button>
+<details open><summary>剩余棋子（含暗棋）</summary><table><thead><tr><th>棋子</th><th class="red">我方</th><th class="blue">电脑</th></tr></thead><tbody id="counts"></tbody></table></details></aside></main>
+<dialog id="records"><h2>历史战绩</h2><div id="stats"></div><h3>最近 20 局 · 点击复盘</h3><div id="matches"></div><form method="dialog"><button>返回</button></form></dialog>
+<dialog id="puzzles"><h2>残局挑战</h2><p>红方先走。三枚红棋对阵三枚蓝棋，夺旗或让对方无棋可走。普通对局单独保存。</p><div id="list"></div><form method="dialog"><button>返回</button></form></dialog>
 <dialog id="result" aria-labelledby="result-title" aria-describedby="result-detail">
   <span class="result-flag" aria-hidden="true">⚑</span>
   <h2 id="result-title"></h2>
@@ -30,7 +36,8 @@
   <p><strong>地雷</strong>不能移动。工兵排雷后留下；炸弹碰雷，两者同时退场；其他棋子碰雷，只有进攻方退场，地雷留在原位。</p>
   <p><strong>炸弹</strong>可以攻击任何军衔，包括司令。任何军衔也都能攻击炸弹；交锋后双方同时退场。</p>
   <h3>怎样获胜？</h3>
-  <p>军旗不能移动。先清除敌方全部 3 枚地雷，再用任意可移动棋子夺取已翻开的敌方军旗，即可获胜。轮到一方时，若既没有暗棋可翻，也没有合法走法，该方判负。双方合计连续 80 步没有翻棋或交锋，判和。</p>
+  <p>军旗不能移动。先清除敌方全部 3 枚地雷，再用任意可移动棋子夺取已翻开的敌方军旗，即可获胜。轮到一方时，若既没有暗棋可翻，也没有合法走法，该方判负。双方都无棋可走、相同局面第三次轮到同一方，或连续 80 步没有翻棋或交锋，均判和。</p>
+  <h3>存档与悔棋</h3><p>每步自动保存在本机浏览器。每局可悔棋两次，撤回最近一轮双方的走棋。翻过暗棋或已结束的棋局不能悔棋。普通对局按结束时的难度统计，残局单独练习。最近 20 局可逐步复盘。</p>
   <form method="dialog"><button>回到棋局</button></form>
 </dialog>
 </body></html>

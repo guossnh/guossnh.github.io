@@ -109,3 +109,46 @@ for (let i = 0; i < 20; i++) {
   }
 }
 console.log('Railways, headquarters, mines, tactical choices and 20 complete games passed.');
+
+const sessions = vm.compileFunction(fs.readFileSync(path.join(__dirname,'../session.js'),'utf8') + ';return JunqiSession',['Junqi'])(rules);
+const tied = fixture();
+tied.board[5] = piece('red',6);
+tied.board[6] = piece('blue',6);
+rules.play(tied,{from:5,to:6});
+assert.equal(tied.winner,'draw');
+const loop = fixture();
+loop.board[0] = piece('red',7);
+loop.board[59] = piece('blue',8);
+for (let n=0;n<2;n++) {
+  for (const [from,to] of [[0,1],[59,58],[1,0],[58,59]]) {
+    assert.ok(rules.play(loop,{from,to}));
+  }
+}
+assert.equal(loop.winner,'draw');
+assert.equal(loop.steps,8);
+const saved = sessions.fresh();
+const entry = saved.normal;
+const live = sessions.restore(entry);
+for (let n=0;n<20;n++) {
+  const move = rules.choose(live,'easy');
+  assert.ok(rules.play(live,move));
+  entry.moves.push(move);
+  assert.deepEqual(sessions.restore(JSON.parse(JSON.stringify(entry))),live);
+}
+sessions.finish(saved,entry,'red');
+sessions.finish(saved,entry,'red');
+assert.equal(saved.stats.easy[0],1);
+assert.equal(saved.history.length,1);
+console.log('Draws, restoration and duplicate scoring passed.');
+
+for (let i = 0; i < 22; i++) {
+  sessions.finish(saved,sessions.create('medium',0),'red');
+}
+assert.equal(saved.history.length,20);
+assert.deepEqual(saved.stats.medium,[0,0,0]);
+const practice = sessions.create('easy',0);
+practice.moves.push({from:11,to:10},{from:49,to:48});
+assert.ok(sessions.canUndo(practice));
+practice.moves[1] = {to:48};
+assert.ok(!sessions.canUndo(practice));
+console.log('History limit, separate practice stats and undo restrictions passed.');

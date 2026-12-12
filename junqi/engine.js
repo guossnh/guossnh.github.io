@@ -71,50 +71,95 @@ const Junqi = (() => {
     else if (p.rank === bomb || q.rank === bomb || p.rank === q.rank) board[to] = null;
     else if (q.rank === mine ? p.rank === 1 : p.rank > q.rank) board[to] = p;
   }
+  function positionKey(board, turn) {
+    return turn + board.map(p => {
+      if (!p) return '.';
+      if (!p.open) return '?';
+      return String.fromCharCode((p.side === 'red' ? 65 : 97) + p.rank);
+    }).join('');
+  }
   function play(game,move) {
     const {board,turn} = game;
     if (game.winner || !moves(board,turn).some(m => m.from === move.from && m.to === move.to)) return false;
     const target = board[move.to];
+    if (!game.seen || target) game.seen = {};
+    if (!target && !game.quiet) game.seen[positionKey(board,turn)] = 1;
     game.steps++;
     game.quiet = target ? 0 : game.quiet+1;
     if (move.from === undefined) target.open = true;
     else {
       resolve(board,move);
-      if (target?.rank === flag) game.winner = turn;
+      if (target?.rank === flag) {
+        game.winner = turn;
+        game.reason = '夺取了对方军旗';
+      }
     }
     game.turn = other(turn);
-    if (!game.winner && !moves(board,game.turn).length) game.winner = turn;
-    if (!game.winner && game.quiet >= 80) game.winner = 'draw';
+    if (game.winner) return true;
+    const key = positionKey(board,game.turn);
+    game.seen[key] = (game.seen[key] || 0) + 1;
+    if (!moves(board,game.turn).length) {
+      const both = !moves(board,turn).length;
+      game.winner = both ? 'draw' : turn;
+      game.reason = both ? '双方都无棋可走' : '对方已无棋可走';
+    } else if (game.seen[key] >= 3 || game.quiet >= 80) {
+      game.winner = 'draw';
+      game.reason = game.quiet >= 80 ? '连续 80 步没有翻棋或交锋' : '同一方在相同局面下第三次走棋';
+    }
     return true;
   }
   const value = p => p ? [1000,5,2,3,4,5,6,7,8,9,7,8][p.rank] : 0;
-  function gain(board,move) {
-    const next = board.slice(), p = board[move.from], q = board[move.to];
-    resolve(next,move);
-    return (next[move.to] !== q ? value(q) : 0) - (next[move.to] !== p ? value(p) : 0);
+  // Unrevealed locations share a single pool of possible identities.
+  function flipValue(board,side,to,pool) {
+    let score = 0;
+    for (const at of destinations(board,to)) {
+      const p = board[at];
+      if (!p?.open || camps.has(at) || p.rank === flag || p.rank === mine) continue;
+      for (const unknown of pool) {
+        if (unknown.side === p.side) continue;
+        const vulnerable = unknown.rank !== mine && unknown.rank >= p.rank;
+        if (p.side === side && vulnerable) score -= value(p) * 0.15;
+        if (p.side !== side && unknown.rank !== flag && unknown.rank <= p.rank) score -= value(unknown) * 0.05;
+        if (p.side !== side && unknown.rank > p.rank && unknown.rank < bomb) score += 0.5;
+      }
+    }
+    return score / pool.length;
   }
-  // Score changes from the moving side's point of view. Concealed pieces
-  // only block routes; their ranks and colors do not enter this evaluation.
-  function lookAheadChoice(board, side, options) {
+  function lookAheadChoice(game, options, level) {
+    const {board,turn:side} = game;
+    const simple = level === 'easy';
     const worth = [10000,7,2,3,4,5,6,8,11,15,9,10];
-    const objectives = {red: [], blue: []};
-    board.forEach((p,i) => {
-      if (p?.open) objectives[other(p.side)].push({rank:p.rank, at:i});
-    });
-    function position(p, at) {
-      let pressure = 0;
-      for (const target of objectives[p.side]) {
-        const distance = Math.abs(at % cols - target.at % cols)
-          + Math.abs(Math.floor(at / cols) - Math.floor(target.at / cols));
+    const pool = board.filter(p => p && !p.open);
+    function position(p, at, state) {
+      let pressure = 0, support = 0;
+      for (let i = 0; i < state.length; i++) {
+        const target = state[i];
+        if (!target?.open || i === at) continue;
+        const distance = Math.abs(at % cols - i % cols)
+          + Math.abs(Math.floor(at / cols) - Math.floor(i / cols));
+        if (target.side === p.side) {
+          if (distance === 1 && target.rank === 1 && p.rank > 3) support += 0.28;
+          if (target.rank === flag && !state.some(q => q?.side === p.side && q.rank === mine))
+            support += 1.4 / (1 + distance);
+          continue;
+        }
         let weight = 0;
-        if (target.rank === flag) weight = 3;
-        else if (target.rank === mine && (p.rank === 1 || p.rank === bomb)) weight = 4;
-        else if (target.rank < p.rank && target.rank < bomb) weight = 1.5;
+        if (target.rank === flag) weight = state.some(q => q?.side === target.side && q.rank === mine) ? 0.4 : 5;
+        else if (target.rank === mine && (p.rank === 1 || p.rank === bomb)) weight = 5;
+        else if (target.rank < p.rank && target.rank < bomb && !camps.has(i)) weight = 2;
         pressure = Math.max(pressure, weight / (1 + distance));
       }
-      return pressure + (camps.has(at) ? 0.45 + worth[p.rank] * 0.05 : 0);
+      // Once the board opens up, give pursuit more weight than staying in camp.
+      const urgency = Math.min(1,game.quiet / 10);
+      const shelter = camps.has(at) ? (0.45 + worth[p.rank] * 0.05) * (1 - urgency) : 0;
+      return pressure * (1 + urgency) + support + shelter;
     }
-    function choices(state, legal) {
+    function cost(p,state) {
+      if (p.rank === 1 && state.some(q => q?.rank === mine && q.side !== p.side)
+          && state.filter(q => q?.rank === 1 && q.side === p.side).length === 1) return 12;
+      return worth[p.rank];
+    }
+    function choices(state, legal, root = false) {
       const scored = [];
       const flips = [];
       for (const move of legal) {
@@ -126,20 +171,29 @@ const Junqi = (() => {
         const next = state.slice();
         resolve(next,move);
         const survivor = next[move.to];
-        let score = -position(mover,move.from);
-        if (target && survivor !== target) score += worth[target.rank];
-        if (survivor === mover) score += position(mover,move.to);
-        else score -= worth[mover.rank];
+        let score = -position(mover,move.from,state);
+        if (target && survivor !== target) score += cost(target,state);
+        if (survivor === mover) score += position(mover,move.to,next);
+        else score -= cost(mover,state);
         scored.push({move,next,score,win:target?.rank === flag});
       }
       // Group flips into one unknown outcome. Looking ahead treats a flip
       // as spending a turn, without reading the piece it would reveal.
-      if (flips.length) scored.push({move:flips[Math.floor(Math.random()*flips.length)],next:state,score:0.35});
+      if (flips.length) {
+        if (root) {
+          const progress = Math.min(5,game.quiet * 0.32);
+          const ranked = flips.map(move => ({
+            move, next:state,
+            score:0.35 + progress + flipValue(state,side,move.to,pool) + Math.random()*0.12
+          }));
+          scored.push(ranked.sort((a,b) => b.score-a.score)[0]);
+        } else scored.push({move:flips[0],next:state,score:0.35});
+      }
       return scored;
     }
     function reply(state, player, depth) {
       const replies = choices(state,moves(state,player));
-      if (!replies.length) return -10000;
+      if (!replies.length) return moves(state,other(player)).length ? -10000 : 0;
       replies.sort((a,b) => b.score-a.score);
       if (replies[0].win || depth === 1) return replies[0].score;
       let best = -Infinity;
@@ -149,40 +203,23 @@ const Junqi = (() => {
       return best;
     }
     let best, high = -Infinity;
-    for (const candidate of choices(board,options)) {
+    for (const candidate of choices(board,options,true)) {
       if (candidate.win) return candidate.move;
-      const score = candidate.score - 0.93 * reply(candidate.next,other(side),2) + Math.random()*0.12;
+      const response = reply(candidate.next,other(side),simple ? 1 : 2);
+      const noise = Math.random() * (simple ? 0.75 : 0.12);
+      const score = candidate.score - repetition(game,candidate.move,candidate.next)
+        - (simple ? 0.8 : 0.93) * response + noise;
       if (score > high) { best = candidate.move; high = score; }
     }
     return best;
   }
+  function repetition(game, move, next) {
+    if (game.board[move.to] || !game.seen) return 0;
+    return 1.8 * (game.seen[positionKey(next,other(game.turn))] || 0);
+  }
   function choose(game,level) {
     const options = moves(game.board,game.turn);
-    if (level === 'medium') return lookAheadChoice(game.board,game.turn,options);
-    const opponent = other(game.turn);
-    function risk(board) {
-      let highest = 0;
-      for (const reply of moves(board,opponent)) {
-        if (reply.from === undefined || !board[reply.to]) continue;
-        highest = Math.max(highest,gain(board,reply));
-      }
-      return highest;
-    }
-    const flipScore = 1 - 0.85 * risk(game.board);
-    let best, high = -Infinity;
-    for (const move of options) {
-      let score = flipScore;
-      if (move.from !== undefined) {
-        if (game.board[move.to]?.rank === flag) return move;
-        score = gain(game.board,move);
-        const next = game.board.slice();
-        resolve(next,move);
-        score -= 0.85 * risk(next);
-      }
-      score += Math.random() * 0.8;
-      if (score > high) { high = score; best = move; }
-    }
-    return best;
+    return lookAheadChoice(game,options,level);
   }
   return {names,cols,camps,bases,edges,start,moves,play,choose};
 })();

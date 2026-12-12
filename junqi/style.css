@@ -38,3 +38,37 @@
 #result-detail{color:#263f37}
 #result form{display:flex;justify-content:center;gap:12px;margin-top:22px}
 #result button:first-child{background:transparent;color:#304e40}
+nav,.actions,#review:not([hidden]){display:flex;gap:8px;align-items:center}
+nav{max-width:900px;margin:12px auto 0;padding:0 28px;flex-wrap:wrap}
+#saved{margin-left:auto;font-size:13px;color:#52665a}
+#review{justify-content:space-between;margin-bottom:10px;font-size:14px}
+#alerts{color:#8b4d20;font-size:14px;text-align:center;padding:6px 0}
+button:disabled{opacity:.46;cursor:default}
+button{touch-action:manipulation}
+.actions{margin:12px 0}
+.actions button,#reset{flex:1;width:auto;margin:0;padding-inline:6px}
+#return{width:100%;margin-bottom:12px}
+details{border-top:1px solid #c6c8b8;padding-top:10px}
+summary{font-size:14px;font-weight:600;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px;text-align:center;font-variant-numeric:tabular-nums}
+th,td{padding:3px;border-bottom:1px solid #deded0}
+#stats{white-space:pre-line;margin-top:10px;line-height:1.9}
+#matches button,#list button{display:block;width:100%;margin-top:8px;font-size:14px}
+.ghost{display:grid;place-items:center;pointer-events:none;z-index:3}
+.cell.camp.piece{box-shadow:0 0 0 2px #477660,0 0 8px #49796688;font-size:clamp(11px,1.4vw,16px)}
+@media(prefers-reduced-motion:no-preference){
+  #result[open][data-outcome=red]{animation:celebrate .48s ease-out}
+  @keyframes celebrate{from{transform:scale(.87);box-shadow:0 0 0 #d7bc62}55%{box-shadow:0 0 48px 14px #ffe287}to{transform:scale(1)}}
+}
+@media(max-width:700px){
+  nav{padding:0 14px;margin-top:8px;gap:5px}
+  nav button,header button,#review button{padding:7px 9px;font-size:14px}
+  main{padding-top:10px;gap:6px}
+  .cell{width:16%;height:5.6%;font-size:clamp(13px,4vw,19px)}
+  .cell.camp{width:10%;height:6.41%}
+  .cell.camp.piece{font-size:clamp(10px,3.2vw,15px)}
+  .cell.base:after{top:96%;font-size:10px}
+  .cell.empty{font-size:11px}
+  #notice{font-size:13px;padding:7px 8px}
+  #saved{font-size:11px}
+}
