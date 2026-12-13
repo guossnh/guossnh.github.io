@@ -14,14 +14,30 @@ function shuffle(values) {
   return values;
 }
 
-function speak(text) {
-  if (!window.speechSynthesis) return;
-  speechSynthesis.cancel();
+// Static Mandarin recordings, Microsoft Xiaoxiao at -8%, matching the literacy game.
+const voice = new Audio();
+
+function stopVoice() {
+  voice.onended = null;
+  voice.pause();
+}
+
+function speak(...clips) {
+  stopVoice();
   if (!sound) return;
-  const voice = new SpeechSynthesisUtterance(text);
-  voice.lang = 'zh-CN';
-  voice.rate = 0.85;
-  speechSynthesis.speak(voice);
+  function playNext() {
+    if (!clips.length) return;
+    voice.src = 'audio/' + clips.shift() + '.mp3';
+    voice.play().catch(() => {}); // The visual prompt stays available if playback is blocked.
+  }
+  voice.onended = playNext;
+  playNext();
+}
+
+function promptClip() {
+  const {numbers:[total,a],missing} = questions[round];
+  const kind = solved ? (missing ? 'split' : 'sum') : 'q'+missing;
+  return kind+'-'+total+'-'+a;
 }
 
 function start(first = false) {
@@ -85,11 +101,11 @@ function showQuestion(read) {
       if (n === answer) complete();
       else {
         button.disabled = true;
-        hint(n < answer ? '再大一点' : '再小一点');
+        hint(n < answer ? 'up' : 'down');
       }
     });
   }
-  if (read) speak(promptText);
+  if (read) speak(promptClip());
 }
 
 function hint(prefix = '') {
@@ -98,7 +114,7 @@ function hint(prefix = '') {
   const steps = sequence(total-from).map(n => from+n).join('、');
   const guide = missing ? '数了几步？' : '最后是几？';
   $('#message').textContent = from+' → '+steps+' '+guide;
-  speak(prefix+'。从'+from+'往后数。'+steps+'。'+guide);
+  speak(...[prefix, 'count-'+total+'-'+from, missing ? 'steps' : 'last'].filter(Boolean));
 }
 
 function complete() {
@@ -109,7 +125,7 @@ function complete() {
   const last = round === size-1;
   const praise = last ? '集齐 5 颗星啦！' : '答对啦！';
   $('#message').textContent = praise;
-  speak(praise+promptText);
+  speak(last ? 'finish' : 'yes', promptClip());
   $('#hint').style.visibility = 'hidden';
   $('#choices').replaceChildren();
   addButton(last?'再玩一轮 ↻':'下一题 →', () => {
@@ -128,12 +144,12 @@ $('#hint').onclick = () => hint();
 $('#prompt').onclick = () => {
   sound = true;
   $('#sound').setAttribute('aria-pressed',true);
-  speak(promptText);
+  speak(promptClip());
 };
 $('#sound').onclick = () => {
   sound = !sound;
   $('#sound').setAttribute('aria-pressed',sound);
-  speak(promptText);
+  speak(promptClip());
 };
-window.addEventListener('pagehide', () => window.speechSynthesis?.cancel());
+window.addEventListener('pagehide', stopVoice);
 start(true);
