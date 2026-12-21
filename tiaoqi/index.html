@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>经典跳棋 · 人机对战</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath fill=%27%23214c40%27 d=%27M16 0L30 24H2ZM16 32L2 8H30Z%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27tomato%27/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+<script defer src="engine.js"></script>
+<script defer src="game.js"></script>
+</head>
+<body>
+<header>
+  <a href="../#kids">‹　小游戏</a>
+  <div class="tools">
+    <button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>声音</button>
+    <button id="rules"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17h.01"/></svg>玩法说明</button>
+  </div>
+</header>
+<main>
+  <section id="table" aria-label="六角星跳棋盘">
+    <svg viewBox="0 0 720 800" aria-hidden="true">
+      <defs>
+        <linearGradient id="hole" x2="0" y2="1">
+          <stop stop-color="#513215" stop-opacity=".72"/>
+          <stop offset=".4" stop-color="#855829" stop-opacity=".36"/>
+          <stop offset="1" stop-color="#fffaf0" stop-opacity=".42"/>
+        </linearGradient>
+      </defs>
+      <rect x="12" y="12" width="696" height="776" rx="20" fill="none" stroke="#905120" stroke-opacity=".52" stroke-width="2"/>
+      <g id="star"></g>
+      <g id="grid" stroke="#80512c" stroke-opacity=".55" stroke-width="2"></g>
+      <g id="holes"></g>
+      <g id="trail" stroke="#265899" stroke-width="4" stroke-linecap="round" fill="none"></g>
+    </svg>
+    <div id="pieces"></div>
+  </section>
+  <aside>
+    <div class="title"><h1>经典跳棋</h1><span id="round"></span></div>
+    <section class="status" role="status">
+      <strong id="turn"></strong><span id="hint"></span>
+    </section>
+    <div class="scores">
+      <div><i class="ball red"></i>你 <small>已入营</small><b id="human"></b> / 10</div>
+      <div><i class="ball blue"></i>电脑 <small>已入营</small><b id="cpu"></b> / 10</div>
+    </div>
+    <section class="level">
+      <h2>电脑难度</h2>
+      <div id="levels"><button>简单</button><button>普通</button><button>困难</button></div>
+    </section>
+    <div class="actions">
+      <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 9"/></svg>悔棋</button>
+      <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重新开局</button>
+    </div>
+  </aside>
+</main>
+<dialog id="guide">
+  <h2>跳棋怎么玩？</h2>
+  <p><b>目标</b>　你执下方红棋先走，电脑执蓝棋。谁先把自己的 10 颗棋子全部送进对面三角营区，谁就赢。</p>
+  <p><b>平移</b>　沿线移到相邻的空位，一次走一格。</p>
+  <p><b>跳跃</b>　紧挨着任一颜色的棋子，且它正后方是空位，就能跳过去。被跳过的棋子留在原处。</p>
+  <p><b>连跳</b>　同一颗棋子可以连续跳，也可以转弯。选中红棋后，直接点亮起的目标位置即可走完整条路线。再点原棋子可取消选择。</p>
+  <p>蓝色虚线标出电脑上一步。棋局自动保存在本机浏览器，悔棋可撤回最近一轮。</p>
+  <form method="dialog"><button class="primary">回到棋局</button></form>
+</dialog>
+<dialog id="confirm">
+  <h2>重新开局？</h2><p>当前棋局将被清除。</p>
+  <form method="dialog"><button>继续下棋</button><button class="primary" id="restart">重新开局</button></form>
+</dialog>
+<dialog id="result">
+  <h2 id="outcome"></h2><p id="summary"></p>
+  <form method="dialog"><button>查看棋盘</button><button class="primary" id="again">再来一局</button></form>
+</dialog>
+</body>
+</html>
