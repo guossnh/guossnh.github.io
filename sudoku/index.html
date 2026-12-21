@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>数独 · 小游戏</title>
+  <link rel="icon" href="../arcade/sdk.svg">
+  <link rel="stylesheet" href="../arcade/style.css">
+  <script type="module" src="../arcade/app.js"></script>
+</head>
+<body class="sdk">
+  <header>
+    <a href="../#kids">‹ 小游戏</a>
+    <h1><img alt="" src="../arcade/sdk.svg">数独</h1>
+    <div><button id="sound" aria-label="声音"></button><button id="guide">玩法</button></div>
+  </header>
+  <main>
+    <section id="levels" aria-label="选择模式"></section>
+    <section id="play">
+      <div id="meter"></div>
+      <div id="board" role="group" aria-label="数独棋盘"></div>
+      <div id="keys"></div>
+    </section>
+    <section id="controls">
+      <div role="status" id="status"></div>
+      <div id="tools"></div>
+      <div id="record"></div>
+      <button id="new">再开一局</button>
+    </section>
+  </main>
+  <dialog><h2></h2><div id="text"></div><form method="dialog"></form></dialog>
+</body>
+</html>
