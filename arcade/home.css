@@ -1,0 +1,73 @@
+.site-shell {width:min(94%,var(--page));margin:auto;padding-bottom:30px}
+.topbar,.brand,.top-links,.section-head,.footer,.modal-head {display:flex;align-items:center;justify-content:space-between;gap:14px}
+.topbar {padding:20px 0;border-bottom:1px solid var(--edge)}
+.brand {gap:12px}
+.brand-mark {display:grid;place-items:center;background:var(--ink);color:#ffefbd;border-radius:13px;width:46px;height:46px;font-size:26px;font-weight:700}
+h1,h2,h3,h4,p {margin:0}
+h1 {font-size:22px;line-height:1.3;letter-spacing:.04em}
+.brand small,.footer,.section-head p,.app-card p,.modal p {color:var(--muted);font-size:14px}
+.top-links {gap:4px;flex-wrap:wrap;justify-content:end}
+.top-links a,.ghost-button,.download-btn {padding:9px 12px;font-size:14px;font-weight:550;border:0;background:none;border-radius:var(--radius)}
+.top-links a:hover,.ghost-button:hover {background:var(--track)}
+.section {margin-top:32px;scroll-margin-top:16px}
+.section-head {margin-bottom:14px}
+.section h2 {display:flex;align-items:center;gap:10px;font-size:21px}
+.section h2::before {content:"";width:5px;height:20px;border-radius:4px;background:#c78c43}
+.app-grid,.script-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.app-card {
+  display:grid;grid-template-columns:52px 1fr auto;grid-template-rows:auto 1fr auto;
+  column-gap:14px;row-gap:10px;align-items:center;
+  padding:18px;border:1px solid #d9dfd3;border-radius:16px;background:var(--surface);
+  text-align:left;box-shadow:0 2px 3px #273c3106;
+}
+.app-card::after {content:"";width:7px;height:7px;border:solid #829489;border-width:2px 2px 0 0;transform:rotate(45deg);grid-area:1/3;margin-right:3px}
+.app-card h3 {font-size:19px;line-height:1.35}
+.app-card p {grid-column:1/-1;align-self:start;line-height:1.65}
+.card-icon {width:52px;height:52px;display:grid;place-items:center;background:#e5eee3;border-radius:14px;color:var(--ink);font-size:25px;font-weight:700}
+.card-icon img,.card-icon svg {width:37px;height:37px}
+.card-icon.orange {background:#fbedd3}
+.card-icon.blue {background:#e3eef6;color:#285784}
+.card-icon.rose {background:#f8e3d8;color:#944e36}
+.tag-row {display:flex;gap:6px;grid-area:3/1/4/-1}
+.tag {font-size:12px;color:var(--muted);background:#eff2e9;padding:3px 8px;border-radius:6px}
+.footer {flex-wrap:wrap;margin-top:32px;padding-top:18px;border-top:1px solid var(--edge)}
+.modal {display:none;position:fixed;inset:0;z-index:10;padding:18px;background:#152d26a6}
+.modal.is-open {display:grid;place-items:center}
+.modal-content {width:min(900px,100%);max-height:88svh;overflow:auto;border-radius:19px;padding:24px;background:var(--surface)}
+.modal-head {margin-bottom:16px}
+.modal h2 {font-size:23px}
+.modal p {margin-top:6px}
+.modal p a {text-decoration:underline}
+.close {flex:none;border:0;border-radius:10px;font-size:24px;width:42px;height:42px;background:var(--track)}
+.script-item {border:1px solid var(--edge);border-radius:14px;padding:16px}
+.script-item p {min-height:44px}
+.download-btn {display:inline-flex;margin-top:12px;color:white;background:var(--ink)}
+@media(hover:hover) {
+  .app-card:hover {border-color:#83a290;box-shadow:0 5px 14px #1c483c10}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .app-card {transition:box-shadow .18s,border-color .18s,transform .18s}
+  .app-card:active {transform:scale(.985)}
+}
+@media(max-width:900px){
+  .topbar {flex-wrap:wrap;gap:10px}
+  .top-links {justify-content:start}
+  .app-grid,.script-list {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+  .topbar {padding:16px 0 10px}
+  .top-links {width:100%;justify-content:space-between;white-space:nowrap}
+  .top-links a[href="diplay/"],.top-links .ghost-button {display:none}
+  .top-links a,.ghost-button {padding:10px 6px}
+  .section {margin-top:20px}
+  .section-head {margin-bottom:10px}
+  .section h2 {font-size:18px}
+  .section-head p,.app-card p,.tag-row {display:none}
+  .app-grid,.script-list {grid-template-columns:1fr;gap:8px}
+  .app-card {grid-template-columns:44px 1fr auto;grid-template-rows:auto;gap:12px;padding:11px 14px;border-radius:13px}
+  .app-card h3 {font-size:17px}
+  .card-icon {width:44px;height:44px;border-radius:12px}
+  .card-icon img,.card-icon svg {width:32px;height:32px}
+  .footer {gap:4px;font-size:12px}
+  .modal-content {padding:16px}
+}

@@ -1,15 +1,34 @@
 <!doctype html>
-<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>军棋翻翻棋</title><link rel="stylesheet" href="style.css"><script defer src="engine.js"></script><script defer src="sound.js"></script><script defer src="session.js"></script><script defer src="game.js"></script></head>
-<body><header><a href="../#kids">← 小游戏</a><div><button id="sound" aria-pressed="true">声音：开</button> <button id="rules">玩法说明</button></div></header>
-<nav><button id="history">战绩与复盘</button><button id="challenge">残局挑战</button><span id="saved" role="status"></span></nav>
-<main><section class="table"><div class="heading"><h1>军棋<span>翻翻棋</span></h1><b id="round"></b></div>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>军棋翻翻棋</title><link rel="icon" href="../arcade/junqi.svg">
+<link rel="stylesheet" href="style.css">
+<script defer src="engine.js"></script>
+<script defer src="sound.js"></script>
+<script defer src="session.js"></script>
+<script defer src="game.js"></script>
+<link rel="stylesheet" href="../arcade/suite.css">
+</head>
+<body class="game-page junqi">
+<header class="game-bar">
+    <a href="../#kids">小游戏</a>
+    <h1><img alt="" src="../arcade/junqi.svg">军棋翻翻棋</h1>
+    <div>
+      <button id="sound" aria-label="声音" aria-pressed="true"></button>
+      <button id="rules">玩法</button>
+    </div>
+  </header>
+
+<main>
+<section class="table"><div class="heading"><span id="mode">人机对局</span><b id="round"></b></div>
 <div id="notice" role="status" aria-live="polite"></div>
 <div id="review" hidden><button id="prev">上一步</button><span id="cursor"></span><button id="next">下一步</button><button id="exit">退出复盘</button></div>
 <div class="frame"><div class="map"><svg id="routes" viewBox="0 0 500 780" preserveAspectRatio="none" aria-hidden="true"></svg><div id="board" aria-label="十二行五列陆战棋盘"></div></div></div><div id="alerts" role="status"></div></section>
-<aside><h2 id="mode">人机对局</h2><div class="players"><strong>● 红方 · 你</strong><strong>● 蓝方 · 电脑</strong></div>
-<h3>电脑难度</h3><div class="switch" aria-label="电脑难度"><button data-level="easy">简单</button><button data-level="medium">中等</button></div>
+<aside><div class="switch" aria-label="电脑难度"><button data-level="easy">简单</button><button data-level="medium">中等</button></div>
+<div class="players"><strong>● 红方 · 你</strong><strong>● 蓝方 · 电脑</strong></div>
 <section class="status" aria-live="polite"><h2 id="turn"></h2><p id="hint"></p></section><h3>上一步</h3><p id="last"></p><div class="actions"><button id="undo">悔棋</button><button id="reset">重新开局</button></div>
 <button id="return" hidden>返回普通对局</button>
+<nav><button id="history">战绩与复盘</button><button id="challenge">残局挑战</button><span id="saved" role="status"></span></nav>
 <details open><summary>剩余棋子（含暗棋）</summary><table><thead><tr><th>棋子</th><th class="red">我方</th><th class="blue">电脑</th></tr></thead><tbody id="counts"></tbody></table></details></aside></main>
 <dialog id="records"><h2>历史战绩</h2><div id="stats"></div><h3>最近 20 局 · 点击复盘</h3><div id="matches"></div><form method="dialog"><button>返回</button></form></dialog>
 <dialog id="puzzles"><h2>残局挑战</h2><p>红方先走。三枚红棋对阵三枚蓝棋，夺旗或让对方无棋可走。普通对局单独保存。</p><div id="list"></div><form method="dialog"><button>返回</button></form></dialog>

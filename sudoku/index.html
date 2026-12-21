@@ -7,12 +7,16 @@
   <link rel="icon" href="../arcade/sdk.svg">
   <link rel="stylesheet" href="../arcade/style.css">
   <script type="module" src="../arcade/app.js"></script>
+  <link rel="stylesheet" href="../arcade/suite.css">
 </head>
-<body class="sdk">
-  <header>
-    <a href="../#kids">‹ 小游戏</a>
+<body class="game-page sdk">
+  <header class="game-bar">
+    <a href="../#kids">小游戏</a>
     <h1><img alt="" src="../arcade/sdk.svg">数独</h1>
-    <div><button id="sound" aria-label="声音"></button><button id="guide">玩法</button></div>
+    <div>
+      <button id="sound" aria-label="声音" aria-pressed="true"></button>
+      <button id="guide">玩法</button>
+    </div>
   </header>
   <main>
     <section id="levels" aria-label="选择模式"></section>

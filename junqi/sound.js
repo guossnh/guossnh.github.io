@@ -39,7 +39,6 @@ const JunqiSound = (() => {
     enabled = value;
     if (!enabled) stop();
     toggle.setAttribute('aria-pressed',String(enabled));
-    toggle.textContent = enabled ? '声音：开' : '声音：关';
   };
   function announce(game,mover,target) {
     if (!enabled) return;

@@ -4,526 +4,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>卓的个人空间</title>
-    <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        :root {
-            --ink: #1f2937;
-            --muted: #64748b;
-            --line: #dbe4ef;
-            --paper: #fffaf2;
-            --card: #ffffff;
-            --blue: #2563eb;
-            --green: #16a34a;
-            --orange: #f97316;
-            --rose: #e11d48;
-        }
-
-        body {
-            min-height: 100vh;
-            color: var(--ink);
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-            background:
-                radial-gradient(circle at 18% 18%, rgba(37, 99, 235, 0.14), transparent 28%),
-                radial-gradient(circle at 80% 0%, rgba(249, 115, 22, 0.15), transparent 28%),
-                linear-gradient(180deg, #f7fbff 0%, #fffaf2 100%);
-        }
-
-        a {
-            color: inherit;
-        }
-
-        .site-shell {
-            width: min(1120px, calc(100% - 32px));
-            margin: 0 auto;
-            padding: 28px 0 40px;
-        }
-
-        .topbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 20px;
-            padding: 12px 0 28px;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            font-weight: 800;
-            letter-spacing: 0;
-        }
-
-        .brand-mark {
-            display: grid;
-            width: 42px;
-            height: 42px;
-            place-items: center;
-            border-radius: 12px;
-            color: white;
-            background: linear-gradient(135deg, var(--blue), var(--green));
-            box-shadow: 0 12px 30px rgba(37, 99, 235, 0.2);
-        }
-
-        .top-links {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: flex-end;
-            gap: 10px;
-        }
-
-        .top-links a,
-        .ghost-button {
-            border: 1px solid var(--line);
-            border-radius: 999px;
-            padding: 9px 14px;
-            color: var(--muted);
-            background: rgba(255, 255, 255, 0.7);
-            text-decoration: none;
-            font-size: 14px;
-            cursor: pointer;
-        }
-
-        .hero {
-            display: grid;
-            grid-template-columns: minmax(0, 1.05fr) minmax(320px, 0.95fr);
-            align-items: center;
-            gap: 28px;
-            min-height: 430px;
-            padding: 36px;
-            border: 1px solid rgba(219, 228, 239, 0.9);
-            border-radius: 24px;
-            background: rgba(255, 255, 255, 0.82);
-            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.08);
-            backdrop-filter: blur(12px);
-        }
-
-        .eyebrow {
-            width: fit-content;
-            margin-bottom: 18px;
-            border-radius: 999px;
-            padding: 8px 12px;
-            color: #0f766e;
-            background: #ccfbf1;
-            font-size: 14px;
-            font-weight: 700;
-        }
-
-        h1 {
-            max-width: 620px;
-            font-size: clamp(36px, 6vw, 66px);
-            line-height: 1.04;
-            letter-spacing: 0;
-        }
-
-        .subtitle {
-            max-width: 560px;
-            margin-top: 18px;
-            color: var(--muted);
-            font-size: 18px;
-            line-height: 1.8;
-        }
-
-        .hero-actions {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-top: 28px;
-        }
-
-        .primary-button,
-        .secondary-button,
-        .download-btn {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            min-height: 46px;
-            border-radius: 999px;
-            padding: 0 18px;
-            text-decoration: none;
-            font-weight: 800;
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .primary-button {
-            color: white;
-            background: var(--blue);
-            box-shadow: 0 12px 24px rgba(37, 99, 235, 0.22);
-        }
-
-        .secondary-button {
-            color: var(--ink);
-            border: 1px solid var(--line);
-            background: white;
-        }
-
-        .primary-button:hover,
-        .secondary-button:hover,
-        .download-btn:hover {
-            transform: translateY(-2px);
-        }
-
-        .hero-board {
-            display: grid;
-            gap: 12px;
-            padding: 18px;
-            border-radius: 22px;
-            background: #0f172a;
-            color: white;
-            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
-        }
-
-        .board-row {
-            display: grid;
-            grid-template-columns: repeat(4, minmax(54px, 1fr));
-            gap: 10px;
-        }
-
-        .board-tile {
-            display: grid;
-            min-height: 72px;
-            place-items: center;
-            border-radius: 16px;
-            background: rgba(255, 255, 255, 0.1);
-            font-size: 32px;
-        }
-
-        .board-note {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-            border-radius: 16px;
-            padding: 14px 16px;
-            background: #fff7ed;
-            color: #9a3412;
-            font-weight: 800;
-        }
-
-        .section {
-            margin-top: 34px;
-        }
-
-        main > .section:first-child {
-            margin-top: 0;
-        }
-
-        .brand h1 {
-            font-size: 16px;
-            line-height: 1.5;
-        }
-
-        .section-head {
-            display: flex;
-            align-items: end;
-            justify-content: space-between;
-            gap: 20px;
-            margin-bottom: 16px;
-        }
-
-        .section h2 {
-            font-size: 28px;
-            letter-spacing: 0;
-        }
-
-        .section-head p {
-            max-width: 520px;
-            color: var(--muted);
-            line-height: 1.7;
-            text-align: right;
-        }
-
-        .app-grid {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
-            gap: 16px;
-        }
-
-        .app-card {
-            display: block;
-            min-height: 210px;
-            width: 100%;
-            border: 1px solid var(--line);
-            border-radius: 18px;
-            padding: 22px;
-            background: var(--card);
-            color: inherit;
-            font: inherit;
-            text-align: left;
-            text-decoration: none;
-            cursor: pointer;
-            box-shadow: 0 14px 36px rgba(15, 23, 42, 0.06);
-            transition: transform 0.2s ease, box-shadow 0.2s ease;
-        }
-
-        .app-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 20px 46px rgba(15, 23, 42, 0.1);
-        }
-
-        .card-icon {
-            display: grid;
-            width: 52px;
-            height: 52px;
-            place-items: center;
-            border-radius: 14px;
-            margin-bottom: 18px;
-            color: white;
-            font-size: 26px;
-        }
-
-        .card-icon.blue { background: var(--blue); }
-        .card-icon.green { background: var(--green); }
-        .card-icon.orange { background: var(--orange); }
-        .card-icon.rose { background: var(--rose); }
-
-        .app-card h3 {
-            margin-bottom: 10px;
-            font-size: 21px;
-        }
-
-        .app-card p {
-            color: var(--muted);
-            line-height: 1.7;
-        }
-
-        .tag-row {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-top: 18px;
-        }
-
-        .tag {
-            border-radius: 999px;
-            padding: 6px 10px;
-            background: #f1f5f9;
-            color: #475569;
-            font-size: 13px;
-            font-weight: 700;
-        }
-
-        .footer {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: space-between;
-            gap: 12px;
-            margin-top: 38px;
-            padding-top: 24px;
-            border-top: 1px solid var(--line);
-            color: var(--muted);
-            font-size: 14px;
-        }
-
-        .modal {
-            position: fixed;
-            inset: 0;
-            z-index: 1000;
-            display: none;
-            padding: 24px;
-            background: rgba(15, 23, 42, 0.58);
-            backdrop-filter: blur(8px);
-        }
-
-        .modal.is-open {
-            display: grid;
-            place-items: center;
-        }
-
-        .modal-content {
-            width: min(900px, 100%);
-            max-height: min(760px, 88vh);
-            overflow: auto;
-            border-radius: 20px;
-            padding: 28px;
-            background: white;
-            box-shadow: 0 30px 90px rgba(15, 23, 42, 0.32);
-        }
-
-        .modal-head {
-            display: flex;
-            align-items: start;
-            justify-content: space-between;
-            gap: 16px;
-            margin-bottom: 16px;
-        }
-
-        .modal-head p {
-            margin-top: 8px;
-            color: var(--muted);
-            line-height: 1.7;
-        }
-
-        .close {
-            width: 42px;
-            height: 42px;
-            border: 0;
-            border-radius: 50%;
-            background: #f1f5f9;
-            color: var(--ink);
-            cursor: pointer;
-            font-size: 24px;
-        }
-
-        .script-list {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-            gap: 14px;
-        }
-
-        .script-item {
-            border: 1px solid var(--line);
-            border-radius: 14px;
-            padding: 16px;
-            background: #f8fafc;
-        }
-
-        .script-item h4 {
-            margin-bottom: 8px;
-        }
-
-        .script-item p {
-            min-height: 44px;
-            color: var(--muted);
-            line-height: 1.6;
-        }
-
-        .download-btn {
-            min-height: 38px;
-            margin-top: 12px;
-            color: white;
-            background: var(--blue);
-            font-size: 14px;
-        }
-
-        @media (max-width: 860px) {
-            .topbar,
-            .section-head,
-            .footer {
-                align-items: flex-start;
-                flex-direction: column;
-            }
-
-            .top-links {
-                justify-content: flex-start;
-            }
-
-            .hero {
-                grid-template-columns: 1fr;
-                padding: 24px;
-            }
-
-            .section-head p {
-                text-align: left;
-            }
-
-            .app-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-
-        @media (max-width: 520px) {
-            .site-shell {
-                width: min(100% - 20px, 1120px);
-                padding-top: 8px;
-            }
-
-            .topbar {
-                gap: 12px;
-                padding: 8px 0 20px;
-            }
-
-            .top-links {
-                gap: 6px;
-            }
-
-            .top-links a,
-            .ghost-button {
-                min-height: 44px;
-                display: inline-flex;
-                align-items: center;
-                padding: 8px 10px;
-            }
-
-            .section {
-                margin-top: 24px;
-            }
-
-            .section-head {
-                margin-bottom: 10px;
-            }
-
-            .section h2 {
-                font-size: 20px;
-            }
-
-            .section-head p,
-            .app-card p,
-            .app-card .tag-row {
-                display: none;
-            }
-
-            .app-grid {
-                gap: 8px;
-            }
-
-            .app-card {
-                display: grid;
-                grid-template-columns: 44px minmax(0, 1fr) 12px;
-                align-items: center;
-                gap: 12px;
-                min-height: 72px;
-                padding: 12px 14px;
-                border-radius: 8px;
-                box-shadow: none;
-            }
-
-            .app-card::after {
-                content: '';
-                width: 7px;
-                height: 7px;
-                border-top: 2px solid var(--muted);
-                border-right: 2px solid var(--muted);
-                transform: rotate(45deg);
-            }
-
-            .app-card:hover {
-                transform: none;
-            }
-
-            .card-icon {
-                width: 44px;
-                height: 44px;
-                margin: 0;
-                border-radius: 8px;
-                font-size: 24px;
-            }
-
-            .app-card h3 {
-                margin: 0;
-                font-size: 18px;
-                line-height: 1.5;
-            }
-
-            .hero {
-                border-radius: 18px;
-            }
-
-            .board-row {
-                grid-template-columns: repeat(2, 1fr);
-            }
-
-            .hero-actions a,
-            .hero-actions button {
-                width: 100%;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="arcade/suite.css">
+    <link rel="stylesheet" href="arcade/home.css">
 </head>
 <body>
     <div class="site-shell">
@@ -537,7 +19,7 @@
             </div>
             <nav class="top-links" aria-label="站点导航">
                 <a href="#kids">小游戏</a>
-                <a href="tank-game/">坦克大战</a>
+                <a href="#learn">亲子游戏</a>
                 <a href="#tools">工具</a>
                 <a href="diplay/">DiPlay 下载</a>
                 <button class="ghost-button" type="button" onclick="showTampermonkeyScripts()">油猴脚本</button>
@@ -552,37 +34,37 @@
                 </div>
                 <div class="app-grid">
                     <a class="app-card" href="junqi/">
-                        <div class="card-icon green" aria-hidden="true">棋</div>
+                        <div class="card-icon green" aria-hidden="true"><img src="arcade/junqi.svg" alt=""></div>
                         <h3>军棋翻翻棋</h3>
                         <p>翻开棋子，排雷夺旗，挑战简单或中等电脑对手。</p>
                         <div class="tag-row"><span class="tag">人机对战</span><span class="tag">触屏 / 鼠标</span></div>
                     </a>
                     <a class="app-card" href="tiaoqi/">
-                        <div class="card-icon rose" aria-hidden="true">跳</div>
+                        <div class="card-icon rose" aria-hidden="true"><img src="arcade/tiaoqi.svg" alt=""></div>
                         <h3>经典跳棋</h3>
                         <p>在六角星棋盘上接力连跳，抢先把十颗弹珠送进对面营区。</p>
                         <div class="tag-row"><span class="tag">人机对战</span><span class="tag">触屏 / 鼠标</span></div>
                     </a>
                     <a class="app-card" href="saolei/">
-                        <div class="card-icon orange" aria-hidden="true">雷</div>
+                        <div class="card-icon orange" aria-hidden="true"><img src="arcade/mine.svg" alt=""></div>
                         <h3>扫雷</h3>
                         <p>从一片安全区出发，标记地雷，刷新自己的最快纪录。</p>
                         <div class="tag-row"><span class="tag">计时挑战</span><span class="tag">触屏 / 鼠标</span></div>
                     </a>
                     <a class="app-card" href="wuziqi/">
-                        <div class="card-icon green" aria-hidden="true">五</div>
+                        <div class="card-icon green" aria-hidden="true"><img src="arcade/five.svg" alt=""></div>
                         <h3>五子棋</h3>
                         <p>执黑抢攻或执白反击，挑战三档电脑棋手。</p>
                         <div class="tag-row"><span class="tag">人机对战</span><span class="tag">触屏 / 鼠标</span></div>
                     </a>
                     <a class="app-card" href="sudoku/">
-                        <div class="card-icon blue" aria-hidden="true">九</div>
+                        <div class="card-icon blue" aria-hidden="true"><img src="arcade/sdk.svg" alt=""></div>
                         <h3>数独</h3>
                         <p>来一盘六宫快局，或解开今天的九宫数独。</p>
                         <div class="tag-row"><span class="tag">每日一题</span><span class="tag">触屏 / 鼠标</span></div>
                     </a>
                     <a class="app-card" href="tank-game/">
-                        <div class="card-icon green" aria-hidden="true">🎮</div>
+                        <div class="card-icon green" aria-hidden="true"><svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="28" width="40" height="13" rx="6" fill="#264e41"/><path d="M7 28v-6h29l5 6M13 22v-9h15l4 9" fill="#538166"/><path d="M25 16h18" stroke="#264e41" stroke-width="5"/><g fill="#e9c477"><circle cx="13" cy="34" r="3"/><circle cx="24" cy="34" r="3"/><circle cx="35" cy="34" r="3"/></g></svg></div>
                         <h3>坦克大战</h3>
                         <p>守住鹰堡，打穿砖墙，击退每关的 20 辆敌军坦克。</p>
                         <div class="tag-row">
@@ -591,6 +73,13 @@
                             <span class="tag">键盘 / 触屏</span>
                         </div>
                     </a>
+                </div>
+            </section>
+            <section class="section" id="learn">
+                <div class="section-head">
+                    <h2>亲子游戏</h2>
+                </div>
+                <div class="app-grid">
                     <a class="app-card" href="number-game/">
                         <div class="card-icon orange" aria-hidden="true">5</div>
                         <h3>数字分分合合</h3>
@@ -612,7 +101,7 @@
                         </div>
                     </a>
                     <a class="app-card" href="child-app/">
-                        <div class="card-icon green">🔢</div>
+                        <div class="card-icon green"><svg viewBox="0 0 48 48" aria-hidden="true"><g fill="#265b4d"><rect x="3" y="3" width="20" height="20" rx="5"/><rect x="14" y="25" width="20" height="20" rx="5"/></g><rect x="25" y="3" width="20" height="20" rx="5" fill="#dba052"/><g fill="white" text-anchor="middle" font-size="16" font-family="sans-serif"><text x="13" y="19">1</text><text x="35" y="19">2</text><text x="24" y="41">3</text></g></svg></div>
                         <h3>小朋友学数数</h3>
                         <p>通过点击和拖拽数清楚物品数量，适合刚开始建立数字概念的小朋友。</p>
                         <div class="tag-row">
@@ -627,22 +116,22 @@
             <section class="section" id="tools">
                 <div class="section-head">
                     <h2>工具</h2>
-                    <p>生活记录和计算机效率工具，保持独立页面，打开就能用。</p>
+                    <p>下载、记录与效率工具</p>
                 </div>
                 <div class="app-grid">
                     <a class="app-card" href="diplay/">
-                        <div class="card-icon green">🚗</div>
+                        <div class="card-icon green"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#23604f" d="M4 35V22l5-12h30l5 12v13h-4v5h-7v-5H15v5H8v-5Z"/><path fill="#cbe2dc" d="M10 21l3-8h22l3 8Z"/><path stroke="#ffd478" stroke-width="4" d="M9 28h7m16 0h7"/></svg></div>
                         <h3>DiPlay · 车机 CarPlay</h3>
                         <p>比亚迪车机 APK 下载，支持有线和无线连接 iPhone，点开即可下载与查看安装步骤。</p>
                         <div class="tag-row"><span class="tag">车机下载</span><span class="tag">Android 9+</span></div>
                     </a>
                     <a class="app-card" href="wine/">
-                        <div class="card-icon rose">🍺</div>
+                        <div class="card-icon rose"><svg viewBox="0 0 48 48" aria-hidden="true"><g stroke="#a15c29" stroke-width="3" stroke-linejoin="round"><rect x="23" y="15" width="20" height="17" rx="4" fill="none"/><rect x="8" y="10" width="24" height="31" rx="4" fill="#e9aa38"/><path fill="#fff8dd" d="M7 17q-5-9 4-9Q16 0 23 7q14-3 10 10z"/></g><path stroke="#ffdf93" stroke-width="3" d="M15 22v13m9-13v13"/></svg></div>
                         <h3>酒量计量器</h3>
                         <p>记录酒桌上的杯数和人员，适合手机上快速点按统计。</p>
                     </a>
                     <button class="app-card" type="button" onclick="showTampermonkeyScripts()">
-                        <div class="card-icon blue">🐵</div>
+                        <div class="card-icon blue"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="m15 14-11 10 11 10m18-20 11 10-11 10M28 7 20 41" stroke="#285784" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div>
                         <h3>油猴脚本合集</h3>
                         <p>把淘宝、拼多多相关脚本整理成一个下载入口，安装 Tampermonkey 后使用。</p>
                         <div class="tag-row">

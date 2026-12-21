@@ -4,20 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>经典跳棋 · 人机对战</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Cpath fill=%27%23214c40%27 d=%27M16 0L30 24H2ZM16 32L2 8H30Z%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%275%27 fill=%27tomato%27/%3E%3C/svg%3E">
+
+<link rel="icon" href="../arcade/tiaoqi.svg">
 <link rel="stylesheet" href="style.css">
 <script defer src="engine.js"></script>
 <script defer src="game.js"></script>
+  <link rel="stylesheet" href="../arcade/suite.css">
 </head>
-<body>
-<header>
-  <a href="../#kids">‹　小游戏</a>
-  <div class="tools">
-    <button id="sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg>声音</button>
-    <button id="rules"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3q-1 .4-1 2M12 17h.01"/></svg>玩法说明</button>
-  </div>
-</header>
+<body class="game-page tiaoqi">
+
+<header class="game-bar">
+    <a href="../#kids">小游戏</a>
+    <h1><img alt="" src="../arcade/tiaoqi.svg">经典跳棋</h1>
+    <div>
+      <button id="sound" aria-label="声音" aria-pressed="true"></button>
+      <button id="rules">玩法</button>
+    </div>
+  </header>
 <main>
+  <div class="play"><div class="meter"><span>你执红棋</span><b id="round"></b></div>
   <section id="table" aria-label="六角星跳棋盘">
     <svg viewBox="0 0 720 800" aria-hidden="true">
       <defs>
@@ -34,9 +39,10 @@
       <g id="trail" stroke="#265899" stroke-width="4" stroke-linecap="round" fill="none"></g>
     </svg>
     <div id="pieces"></div>
-  </section>
+  </section></div>
   <aside>
-    <div class="title"><h1>经典跳棋</h1><span id="round"></span></div>
+    <div id="levels" aria-label="电脑难度"><button>简单</button><button>普通</button><button>困难</button></div>
+
     <section class="status" role="status">
       <strong id="turn"></strong><span id="hint"></span>
     </section>
@@ -44,10 +50,7 @@
       <div><i class="ball red"></i>你 <small>已入营</small><b id="human"></b> / 10</div>
       <div><i class="ball blue"></i>电脑 <small>已入营</small><b id="cpu"></b> / 10</div>
     </div>
-    <section class="level">
-      <h2>电脑难度</h2>
-      <div id="levels"><button>简单</button><button>普通</button><button>困难</button></div>
-    </section>
+
     <div class="actions">
       <button id="undo"><svg viewBox="0 0 24 24"><path d="M9 4 3 10l6 6M4 10h10q7 0 7 9"/></svg>悔棋</button>
       <button id="reset"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>重新开局</button>

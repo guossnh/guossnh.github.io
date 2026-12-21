@@ -3,7 +3,7 @@ import five from './five-ui.js';
 import sdk from './sdk-ui.js';
 
 const $=id=>document.getElementById(id);
-const mode=document.body.className;
+const mode=['mine','five','sdk'].find(name=>document.body.classList.contains(name));
 const game={mine,five,sdk}[mode];
 const storage='mini.'+mode+'.v1';
 let data={level:0,stats:{},games:{},sound:true};
@@ -167,7 +167,6 @@ $('guide').onclick=()=>modal(document.title.split(' ')[0]+'玩法',game.rules,[[
 $('new').onclick=fresh;
 function soundIcon(){
   $('sound').setAttribute('aria-pressed',data.sound);
-  $('sound').innerHTML='<svg viewBox="0 0 24 24" width="21" height="21" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z'+(data.sound?'M16 8q4 4 0 8M19 5q7 7 0 14':'M16 10l5 5m0-5-5 5')+'"/></svg>';
 }
 $('sound').onclick=()=>{data.sound=!data.sound;soundIcon();save();tone()};
 function unlock(){
