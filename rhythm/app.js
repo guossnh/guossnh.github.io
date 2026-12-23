@@ -123,18 +123,21 @@ function music(elapsed){
       continue;
     }
     const step=pos*4, chord=chords[Math.floor(step/8)%4], phase=pos%period;
-    if(step%2===0) note(t,49,.26,.21,'sine',true);
-    else note(t,102,.055,.022,'triangle');
+    if(step%2===0) note(t,49,.32,.13,'sine',true);
+    else note(t,102,.075,.012,'triangle');
     if(step%4===0) note(t,chord[0]-12,.8,.16,'triangle');
     if(step%8===0) for(const pitch of chord.slice(1)) note(t,pitch,1.95,.055);
     if(step%2===0 || step%8===5){
-      const pitch=chord[tune[(step>>1)%16]]+(phase<hold?12:0);
-      note(t,pitch,.58,.082,'triangle');
+      const pitch=chord[tune[(step>>1)%16]];
+      const lift=motion(pos).level;
+      note(t,pitch,.84,.078-.04*lift,'triangle');
+      note(t,pitch+12,.84,.008+.048*lift);
     }
     if(phase===0 || phase===hold){
       const rise=phase===0;
-      note(t,rise?74:81,.31,.105);
-      note(t+.11,rise?81:74,.48,.105);
+      note(t,rise?69:76,.62,.069);
+      note(t+.25,73,.6,.055);
+      note(t+.5,rise?76:69,.72,.065);
     }
   }
 }
@@ -160,20 +163,22 @@ function reset(done=false){
   silence();
   state=done?'done':'idle';
   scene.dataset.action=state;
-  cycle=0;
+  cycle=base=0;
   $('plan').disabled=false;
   $('stop').hidden=true;
   $('start').textContent=done?'再练一组':'开始跟练';
   if(done) cue('本组完成','放松休息','已完成 '+reps+' 次，感受肌肉自然松开');
-  else cue('♫  120 BPM  ·  盆底肌跟练','跟着节拍练','看白线，黄条轻提，绿条放松');
+  else cue('♫  120 BPM  ·  盆底肌跟练','跟着节拍练','跟着光球，缓缓提起，再慢慢松开');
   progress(done?period*reps:0);
-  draw(done?period*reps:0);
+  draw(done?period*reps:-3);
 }
 function pause(){
   if(!running()) return;
   cancelAnimationFrame(frameId);
   silence();
   state='paused';
+  base=cycle*period;
+  draw(base-3);
   scene.dataset.action=state;
   cue('已暂停','完全放松','继续时从本次动作重新准备');
   $('start').textContent='继续跟练';
@@ -192,15 +197,19 @@ function frame(now){
   const prep=elapsed<3;
   if(!prep) cycle=Math.floor(pos/period);
   const phase=pos%period;
-  const tick=Math.floor(elapsed);
+  const mode=prep?'prep':motion(pos).mode;
+  const tick=mode+Math.floor(elapsed);
   if(tick!==previousBeat){
     previousBeat=tick;
     const up=phase<hold;
     const remaining=Math.ceil((up?hold:period)-phase);
-    scene.dataset.action=prep?'prep':up?'lift':'rest';
-    if(prep) cue('准备 · 自然呼吸','准备  '+Math.ceil(3-elapsed),'黄条碰到白线时，轻轻提起');
-    else if(up) cue('轻提保持 · 120 BPM','提  '+remaining+' 秒','轻轻向内上提，保持自然呼吸');
-    else cue('完全放松 · 120 BPM','松  '+remaining+' 秒','自然松开，不向下推');
+    scene.dataset.action=mode;
+    const meta=(up?'轻提段':'放松段')+' · 还剩 '+remaining+' 秒';
+    if(prep) cue('准备 · 自然呼吸','准备  '+Math.ceil(3-elapsed),'光球升起时，跟着慢慢提');
+    else if(mode==='lift') cue(meta,'缓缓提起','向内、向上，轻轻收紧');
+    else if(mode==='hold') cue(meta,'轻轻保持','自然呼吸，不再加力');
+    else if(mode==='release') cue(meta,'慢慢松开','跟着光球回落，不向下推');
+    else cue(meta,'完全放松','让肌肉休息，保持自然呼吸');
   }
   progress(prep?base:pos);
   draw(pos);

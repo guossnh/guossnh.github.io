@@ -9,11 +9,11 @@ header,.links,.labels,label,#week div{display:flex;align-items:center;justify-co
 header{height:66px;font-size:14px;color:#bee1db}
 header strong{color:#fff;font-size:17px;letter-spacing:.12em}
 .scene{position:relative;height:clamp(410px,59svh,580px);border-radius:26px;overflow:hidden;background:radial-gradient(ellipse at center,#1a3652,#0e2038 80%);border:1px solid #2b4663}
-canvas{position:absolute;top:32%;width:100%;height:43%;background:#07142766}
+canvas{position:absolute;top:29%;width:100%;height:49%;background:#07142766}
 .legend{display:flex;gap:24px;justify-content:center;font-size:14px;font-weight:650;margin-bottom:12px;color:#63efcf}
-.legend span:first-child,.scene[data-action=lift] h1{color:#ffcf69}
+.legend span:first-child,.scene[data-action=hold] h1,.scene[data-action=lift] h1{color:#ffcf69}
 h1{color:#f1faff}
-.scene[data-action=rest] h1{color:#63efcf}
+.scene[data-action=release] h1,.scene[data-action=rest] h1{color:#63efcf}
 #meta{font-variant-numeric:tabular-nums}
 #sound[aria-pressed=true]{color:#83f4d2}
 .cue{position:absolute;top:4%;width:100%;text-align:center}
@@ -55,8 +55,10 @@ select{background:#214e53;border-radius:10px;padding:0 10px;min-width:90px}
  .safe{margin:7px 0}
 }
 @media(max-height:760px){
- canvas{top:31%;height:44%}
+ canvas{top:30%;height:46%}
  .meter{bottom:3%}
  h1{font-size:25px;margin:2px}
  .legend{margin-bottom:5px}
 }
+
+h1{transition:color .65s ease}
