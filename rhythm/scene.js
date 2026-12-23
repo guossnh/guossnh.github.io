@@ -29,10 +29,12 @@ function ellipse(x,y,a,b,color){
 }
 function paint(pos,moving){
   const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(2,devicePixelRatio);
+  if(!w || !h) return;
   if(canvas.width!==Math.round(w*dpr)||canvas.height!==Math.round(h*dpr)){
     canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
   }
-  ctx.setTransform(dpr,0,0,dpr,w/2,0);
+  // Canvas translations use backing pixels, even when the drawing units are CSS pixels.
+  ctx.setTransform(canvas.width/w,0,0,canvas.height/h,canvas.width/2,0);
   const horizon=h*.09, depth=h*.76, half=Math.min(w*.41,h*.84);
   const end=reps*period;
   const level=pos<base?0:motion(pos).level, color=tint(level);

@@ -157,6 +157,8 @@ function draw(pos){
   position=pos;
   paint(pos,running());
 }
+// Redraw even when browser bars or font loading resize just the track.
+if(window.ResizeObserver) new ResizeObserver(()=>draw(position)).observe(canvas);
 window.addEventListener('resize',()=>draw(position));
 function reset(done=false){
   cancelAnimationFrame(frameId);
