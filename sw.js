@@ -1,7 +1,7 @@
-const CACHE = 'zhuo-space-v1';
+const CACHE = 'zhuo-space-v2';
 const pages = [
   '/', '/junqi/', '/tiaoqi/', '/saolei/', '/wuziqi/', '/sudoku/', '/tank-game/',
-  '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'
+  '/rhythm/', '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'
 ];
 
 function files(folder, names) {
@@ -11,6 +11,7 @@ function files(folder, names) {
 // Keep large voice libraries, downloads and user scripts out of the installation.
 const resources = new Set([
   ...pages, '/pwa.js', '/manifest.webmanifest',
+  ...files('rhythm', 'style.css app.js scene.js'),
   ...files('icons', 'zhuo-180.png zhuo-192.png zhuo-512.png'),
   ...files('arcade', 'home.css suite.css style.css app.js five-ui.js five.js mine-ui.js mines.js puzzle.js sdk-ui.js'),
   ...files('arcade', 'five.svg flag.svg junqi.svg mine.svg muted.svg sdk.svg sound.svg tiaoqi.svg'),

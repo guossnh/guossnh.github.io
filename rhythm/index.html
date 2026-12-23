@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#092d34">
+<title>潮汐律动 · 盆底肌跟练</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script defer src="scene.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header>
+  <a href="../#tools">‹ 返回首页</a>
+  <strong>潮汐律动</strong>
+  <button id="sound" aria-pressed="true">提示音 开</button>
+</header>
+<main>
+  <section class="scene">
+    <canvas aria-hidden="true"></canvas>
+    <div class="cue">
+      <div id="meta">盆底肌跟练</div>
+      <h1 aria-live="polite">跟着月亮，轻提慢放</h1>
+      <p id="tip">坐稳或躺好，放松腹部和臀部</p>
+    </div>
+    <div class="meter">
+      <div class="labels"><span id="count"></span><span id="time"></span></div>
+      <div id="bars"></div>
+    </div>
+  </section>
+  <div class="controls">
+    <button id="plan" aria-haspopup="dialog"></button>
+    <div class="row">
+      <button id="start">开始跟练</button>
+      <button id="stop" hidden>结束</button>
+    </div>
+    <p class="safe">自然呼吸，勿向下用力。疼痛或难以放松时请停止。</p>
+    <div class="links">
+      <button id="guide">动作说明与注意事项 ↗</button>
+      <button id="log">今日记录</button>
+    </div>
+  </div>
+</main>
+<dialog id="settings" aria-labelledby="st">
+<form method="dialog">
+<h2 id="st">调整节奏</h2>
+<p>先试短时间轻提。如果来不及完全放松，请延长休息或停止跟练。</p>
+<label>轻提并保持<select id="hold"></select></label>
+<label>完全放松<select id="rest"></select></label>
+<label>重复次数<select id="reps"></select></label>
+<p>每组开始前有 3 秒准备时间。提示音每秒一拍，升调用于轻提，降调用于放松。</p>
+<button class="primary" value="save">使用此节奏</button>
+</form>
+</dialog>
+<dialog id="help" aria-labelledby="ht">
+<h2 id="ht">如何跟练</h2>
+<p>排空膀胱，坐稳或躺下。想象忍住排气，轻轻收紧肛门周围，感觉盆底向内、向上提。月亮升起时轻提，在高处保持，期间照常呼吸。</p>
+<p>月亮落下就松开，感受肌肉回到放松状态。不要向下推、夹腿、夹臀或用力收腹，也不要在排尿时反复憋尿练习。</p>
+<p>从能轻松完成的次数开始，动作变形就结束。暂停时立即放松，继续时会重新准备。计时器无法判断动作是否正确。</p>
+<p>若有盆腔疼痛、排尿困难、盆底过度紧张或近期手术，请先咨询医生或盆底康复治疗师。留置导尿管时请勿练习。练习中如有疼痛请停止并咨询专业人员。</p>
+<p>动作参考 <a href="https://www.niddk.nih.gov/health-information/urologic-diseases/kegel-exercises" target="_blank" rel="noopener">NIDDK 指南</a> · <a href="https://www.mskcc.org/cancer-care/patient-education/pelvic-floor-muscle-kegel-exercises-males" target="_blank" rel="noopener">MSK 指南</a>。默认时长仅供体验，请按个人情况调整。</p>
+<form method="dialog"><button class="primary">知道了</button></form>
+</dialog>
+<dialog id="history" aria-labelledby="lt">
+<h2 id="lt">最近 7 天</h2>
+<p>只统计完整跟练的组数，按本机日期保存。记录仅留在当前浏览器。</p>
+<div id="week"></div>
+<form method="dialog"><button class="primary">返回</button></form>
+</dialog>
+</body>
+</html>

@@ -1,0 +1,50 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.55 system-ui,"PingFang SC",sans-serif;background:#08262e;color:#f7f5e9}
+body{margin:auto;max-width:860px;padding:0 20px max(16px,env(safe-area-inset-bottom))}
+button,select,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+a{text-decoration:none}
+button,select{background:transparent;border:none;padding:0;min-height:44px}
+button:hover,a:hover{filter:brightness(1.18)}
+header,.links,.labels,label,#week div{display:flex;align-items:center;justify-content:space-between}
+header{height:66px;font-size:14px;color:#bee1db}
+header strong{color:#fff;font-size:17px;letter-spacing:.12em}
+.scene{position:relative;height:clamp(364px,56svh,560px);border-radius:26px;overflow:hidden;background:#134650}
+canvas{position:absolute;width:100%;height:100%}
+.cue{position:absolute;top:7%;width:100%;text-align:center}
+#meta{color:#9bdece;font-size:14px;letter-spacing:.15em}
+h1{font-size:clamp(24px,4vw,35px);letter-spacing:.05em;margin:6px 0}
+p{margin:0;color:#c0dcd9;font-size:15px}
+.meter{position:absolute;bottom:6%;left:7%;right:7%}
+.labels{font-size:14px;font-variant-numeric:tabular-nums}
+#bars{display:flex;gap:5px;margin-top:10px}
+#bars span{height:5px;flex:1;border-radius:5px;background:#ffffff32;overflow:hidden}
+#bars i{display:block;height:100%;background:#97ebd8}
+.controls{max-width:520px;margin:8px auto;text-align:center}
+#plan{font-size:15px;color:#c5e8e0;margin:2px auto 8px}
+#plan:enabled::after{content:"  ⚙";color:#86ddc9}
+.row{display:flex;gap:10px}
+#start,.primary,#stop{background:#a6efd8;color:#073a36;border-radius:17px;font-size:18px;font-weight:650;width:100%;min-height:56px}
+#stop{width:32%;background:#22464d;color:white}
+.safe{font-size:13px;margin:14px auto;color:#b5cfcc}
+.links{border-top:1px solid #ffffff23;padding-top:5px;font-size:14px;color:#a6e6d9}
+dialog{width:min(420px,92vw);padding:24px;border-radius:22px;border:1px solid #427070;background:#103940;color:white;max-height:88svh}
+dialog::backdrop{background:#011319b8}
+h2{margin:0}
+dialog p{margin:14px 0}
+dialog a{color:#acf5d9;text-decoration:underline}
+label,#week div{border-bottom:1px solid #ffffff24;padding:7px 0}
+select{background:#214e53;border-radius:10px;padding:0 10px;min-width:90px}
+.primary{margin-top:16px}
+@media(max-width:560px){
+ body{padding-inline:12px}
+ header{height:56px;padding:0 5px}
+ .controls{margin:4px 6px}
+ .safe{font-size:12px}
+}
+@media(max-height:650px){
+ .scene{height:340px}
+ .cue{top:4%}
+ header{height:45px}
+ h1{font-size:22px;margin:1px}
+ .safe{margin:7px 0}
+}
