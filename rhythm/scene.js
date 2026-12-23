@@ -1,59 +1,68 @@
-// Draw the moon, mountain silhouettes and broken reflections in CSS pixels.
+// A fixed playhead reads the score from left to right. One grid cell = one beat.
 const canvas = document.querySelector('canvas');
 const ctx = canvas.getContext('2d');
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const tau = Math.PI * 2;
-const wave = x => (Math.sin(x) + 1) / 2;
-function paint(lift, seconds, beat) {
-  const {width:w,height:h} = canvas.getBoundingClientRect();
-  const scale = Math.min(devicePixelRatio, 2);
-  if (canvas.width !== Math.round(w*scale) || canvas.height !== Math.round(h*scale)) {
-    canvas.width = Math.round(w*scale);
-    canvas.height = Math.round(h*scale);
-    ctx.setTransform(scale,0,0,scale,0,0);
+const gold='#ffcf69', mint='#63efcf';
+function paint(position, moving){
+  const w=canvas.clientWidth, h=canvas.clientHeight, ratio=Math.min(2,devicePixelRatio);
+  if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+    canvas.width=Math.round(w*ratio);
+    canvas.height=Math.round(h*ratio);
   }
-  const x = w/2, sea = h*.69, r = h*.092;
-  const y = h*(.605 - .149*lift);
-  const sky = ctx.createLinearGradient(0,0,0,h);
-  for (const [p,c] of [[0,'#0b303d'],[.44,'#22616c'],[.69,'#80c7b0'],[.7,'#306870'],[1,'#092c38']]) sky.addColorStop(p,c);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0,0,w,h);
-  for(let i=1;i<105;i++){
-    const sx = (i*.618%1)*w, sy = (i*i*.11231%1)*sea*.9;
-    if(Math.abs(sx-x)<150 && sy<h*.35) continue;
-    ctx.fillStyle = 'rgba(255,249,209,' + (.2+.58*wave(i+seconds)) + ')';
-    ctx.beginPath(); ctx.arc(sx,sy,.4+i%4*.25,0,tau); ctx.fill();
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,w,h);
+  const unit=Math.min(72,w/9), cursor=w*.215;
+  const top=h*.29, bottom=h*.71, height=Math.min(50,h*.27);
+  const end=period*reps, active=position>=0 && position<end;
+  const up=active && position%period<hold;
+  const x=t=>cursor+(t-position)*unit;
+  const y=up?top:bottom;
+  function line(x1,y1,x2,y2,color,width=1){
+    ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);
+    ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
   }
-  const glow = ctx.createRadialGradient(x,y,r*.4,x,y,r*3.3);
-  glow.addColorStop(0,'#ffe9a77a'); glow.addColorStop(1,'#ffe9a700');
-  ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
-  for(let i=1;i<=3;i++){
-    ctx.strokeStyle='rgba(255,246,193,'+(.38-i*.09)+')';
-    ctx.beginPath(); ctx.arc(x,y,r*(1+i*.19),0,tau);ctx.stroke();
+  for(let beat=Math.floor(position*2-cursor*2/unit); x(beat/2)<w;beat++){
+    const px=x(beat/2);
+    line(px,0,px,h,beat%4===0?'#b6caff27':'#b6caff10');
+    line(px,h*.5-2,px,h*.5+2,'#d6e7fa55',2);
   }
-  const moon=ctx.createLinearGradient(x,y-r,x,y+r);
-  moon.addColorStop(0,'#fffbe1');moon.addColorStop(1,'#ffcf84');
-  ctx.fillStyle=moon;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();
-  if(beat){
-    ctx.fillStyle='#624629';ctx.font='600 '+r+'px system-ui';ctx.textAlign='center';
-    ctx.textBaseline='middle';ctx.fillText(beat,x,y);
-  }
-  for(let layer=0;layer<3;layer++){
-    ctx.fillStyle=['#35747a','#215964','#123e4a'][layer];
-    ctx.beginPath();ctx.moveTo(0,sea);
-    for(let j=0;j<=w;j++){
-      const u=Math.abs(j-x)/x;
-      const ridge=.24+.21*wave(j*.019+layer*9)+.06*wave(j*.067)+.03*wave(j*.18);
-      ctx.lineTo(j,sea-h*Math.max(0,u-.18-layer*.09)*ridge*(.77-layer*.14));
+  for(const lane of [top,bottom]) line(0,lane,w,lane,'#8ebfff27',2);
+  function bar(t,duration,lane,color,label){
+    const left=x(t),width=unit*duration;
+    if(left>w || left+width<0) return;
+    const bright=moving && t<=position && position<t+duration;
+    ctx.save();
+    ctx.fillStyle=color;
+    ctx.shadowColor=color;ctx.shadowBlur=bright?17:6;
+    ctx.beginPath();ctx.roundRect(left,lane-height/2,width,height,Math.min(12,width/3));ctx.fill();
+    ctx.shadowBlur=0;
+    ctx.clip();
+    for(let j=1;j<duration*2;j++){
+      const px=left+j*unit/2;
+      line(px,lane+height/2,px,lane+height/2-(j%2?4:8),'#08233662',2);
     }
-    ctx.lineTo(w,sea);ctx.fill();
+    ctx.fillStyle='#102536';ctx.textBaseline='middle';ctx.textAlign='center';
+    ctx.font='bold '+Math.min(18,height*.45)+'px system-ui';
+    ctx.fillText(width<72?label:label+' '+duration+'s',left+width/2,lane);
+    ctx.restore();
   }
-  for(let i=0;i<100;i++){
-    const t=i/100, offset=Math.sin(i*73+seconds*1.45)*r*(.18+t*.84);
-    const len=r*(.12+wave(i*45+seconds)*1.5)*(1-t*.6);
-    ctx.fillStyle='rgba(255,225,153,'+(.68*(1-t)**2)+')';
-    ctx.fillRect(x+offset-len/2,sea+t*h*.22,len,1.4);
-    ctx.fillStyle='#b7f5ed30';
-    ctx.fillRect((i*.382%1)*w+offset*.25,sea+t*h*.15,4+i%21,1);
+  for(let i=0;i<reps;i++){
+    const t=i*period;
+    line(x(t),bottom,x(t),top,'#ffcf69af',3);
+    line(x(t+hold),top,x(t+hold),bottom,'#63efcfaf',3);
+    bar(t,hold,top,gold,hold*unit<72?'提':'↑ 提');
+    bar(t+hold,rest,bottom,mint,'松');
+  }
+  if(x(end)<w){
+    ctx.fillStyle='#e4f1ff';ctx.font='bold 15px system-ui';
+    ctx.fillText('完成',x(end)+10,bottom+5);
+  }
+  ctx.fillStyle='#07132591';ctx.fillRect(0,0,cursor,h);
+  line(cursor,6,cursor,h-6,'white',2);
+  ctx.fillStyle='white';
+  ctx.beginPath();ctx.moveTo(cursor-8,0);ctx.lineTo(cursor+8,0);ctx.lineTo(cursor,10);ctx.fill();
+  const pulse=moving&&!reduced.matches? Math.pow(1-(position*2-Math.floor(position*2)),3):0;
+  for(const [r,c] of [[17+pulse*6,'#ffffff42'],[13,'white'],[10,'#101f35'],[6,active?(up?gold:mint):'white']]){
+    ctx.beginPath();ctx.arc(cursor,y,r,0,Math.PI*2);ctx.fillStyle=c;ctx.fill();
   }
 }

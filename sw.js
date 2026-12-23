@@ -1,4 +1,4 @@
-const CACHE = 'zhuo-space-v2';
+const CACHE = 'zhuo-space-v3';
 const pages = [
   '/', '/junqi/', '/tiaoqi/', '/saolei/', '/wuziqi/', '/sudoku/', '/tank-game/',
   '/rhythm/', '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'

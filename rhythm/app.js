@@ -64,31 +64,6 @@ $('log').onclick = () => {
   }
   $('history').showModal();
 };
-function soundButton(){
-  $('sound').textContent = muted?'提示音 关':'提示音 开';
-  $('sound').setAttribute('aria-pressed',String(!muted));
-}
-function enableAudio(){
-  if(muted || !window.AudioContext) return;
-  try {
-    audio ??= new AudioContext();
-    audio.resume().catch(()=>{});
-  } catch {}
-}
-function tone(freq,volume=.08){
-  if(muted || !audio) return;
-  const o=audio.createOscillator(), gain=audio.createGain(), t=audio.currentTime;
-  o.frequency.value=freq;
-  gain.gain.setValueAtTime(0,t);
-  gain.gain.linearRampToValueAtTime(volume,t+.015);
-  gain.gain.exponentialRampToValueAtTime(.0001,t+.38);
-  o.connect(gain).connect(audio.destination);
-  o.start(); o.stop(t+.4);
-}
-$('sound').onclick=()=>{
-  muted=!muted;
-  enableAudio();tone(523);soundButton();save();
-};
 function cue(meta,action,tip){
   if(title.textContent!==action) title.textContent=action;
   $('meta').textContent=meta;
@@ -102,76 +77,146 @@ function progress(elapsed){
     bar.style.width = 100*Math.max(0,Math.min(1,elapsed/period-i))+'%';
   });
 }
-let picture=[0,0,''];
-function draw(...args){
-  picture=args;
-  paint(...args);
+// Original 120 BPM loop, scheduled slightly ahead on the audio clock.
+// A new output bus per run lets pause/mute silence all scheduled notes.
+let bus, nextStep=0;
+function silence(){
+  if(!bus) return;
+  const old=bus;
+  bus=null;
+  old.gain.setTargetAtTime(0,audio.currentTime,.005);
+  setTimeout(()=>old.disconnect(),50);
 }
-window.addEventListener('resize',()=>paint(...picture));
+function enableAudio(){
+  if(muted || !window.AudioContext) return;
+  try {
+    audio ??= new AudioContext();
+    audio.resume().catch(()=>{});
+    bus=audio.createGain();
+    bus.gain.value=.6;
+    bus.connect(audio.destination);
+    nextStep=Math.ceil((performance.now()-start)/250);
+  } catch { bus=null; }
+}
+function note(t,midi,duration,vol,type='sine',kick=false){
+  const oscillator=audio.createOscillator(), env=audio.createGain();
+  oscillator.type=type;
+  oscillator.frequency.setValueAtTime(440*2**((midi-69)/12),t);
+  if(kick) oscillator.frequency.exponentialRampToValueAtTime(49,t+.095);
+  env.gain.setValueAtTime(0,t);
+  env.gain.linearRampToValueAtTime(vol,t+(kick ? .004 : .018));
+  env.gain.exponentialRampToValueAtTime(.0001,t+duration);
+  oscillator.connect(env).connect(bus);
+  oscillator.start(t); oscillator.stop(t+duration);
+}
+const chords=[[50,57,61,66,69],[45,52,59,61,64],[47,54,57,62,66],[43,50,57,59,62]];
+const tune=[2,3,4,3,2,1,3,2,4,3,2,1,2,3,1,2];
+function music(elapsed){
+  if(!bus) return;
+  while(nextStep*.25<elapsed+.14){
+    const offset=nextStep++*.25;
+    const pos=base+offset-3;
+    if(offset<elapsed-.09 || pos>=reps*period) continue;
+    const t=audio.currentTime+Math.max(0,offset-elapsed);
+    if(offset<3){
+      if(Number.isInteger(offset)) note(t,69,.22,.11);
+      continue;
+    }
+    const step=pos*4, chord=chords[Math.floor(step/8)%4], phase=pos%period;
+    if(step%2===0) note(t,49,.26,.21,'sine',true);
+    else note(t,102,.055,.022,'triangle');
+    if(step%4===0) note(t,chord[0]-12,.8,.16,'triangle');
+    if(step%8===0) for(const pitch of chord.slice(1)) note(t,pitch,1.95,.055);
+    if(step%2===0 || step%8===5){
+      const pitch=chord[tune[(step>>1)%16]]+(phase<hold?12:0);
+      note(t,pitch,.58,.082,'triangle');
+    }
+    if(phase===0 || phase===hold){
+      const rise=phase===0;
+      note(t,rise?74:81,.31,.105);
+      note(t+.11,rise?81:74,.48,.105);
+    }
+  }
+}
+function soundButton(){
+  $('sound').textContent=muted?'♫ 音乐 关':'♫ 音乐 开';
+  $('sound').setAttribute('aria-pressed',String(!muted));
+}
+$('sound').onclick=()=>{
+  muted=!muted;
+  if(muted) silence();
+  else if(running()) enableAudio();
+  soundButton(); save();
+};
+const scene=document.querySelector('.scene');
+let position=0;
+function draw(pos){
+  position=pos;
+  paint(pos,running());
+}
+window.addEventListener('resize',()=>draw(position));
 function reset(done=false){
   cancelAnimationFrame(frameId);
-  state = done?'done':'idle';
+  silence();
+  state=done?'done':'idle';
+  scene.dataset.action=state;
   cycle=0;
   $('plan').disabled=false;
   $('stop').hidden=true;
   $('start').textContent=done?'再练一组':'开始跟练';
   if(done) cue('本组完成','放松休息','已完成 '+reps+' 次，感受肌肉自然松开');
-  else cue('盆底肌跟练','跟着月亮，轻提慢放','坐稳或躺好，放松腹部和臀部');
+  else cue('♫  120 BPM  ·  盆底肌跟练','跟着节拍练','看白线，黄条轻提，绿条放松');
   progress(done?period*reps:0);
-  draw(0,0,'');
+  draw(done?period*reps:0);
 }
 function pause(){
   if(!running()) return;
   cancelAnimationFrame(frameId);
+  silence();
   state='paused';
+  scene.dataset.action=state;
   cue('已暂停','完全放松','继续时从本次动作重新准备');
   $('start').textContent='继续跟练';
-  progress(cycle*period);
-  draw(0,0,'');
 }
 function frame(now){
   if(!running()) return;
   if(now-last>1500 || document.hidden) return pause();
   last=now;
   const elapsed=Math.max(0,(now-start)/1000);
-  const active=base+Math.max(0,elapsed-3);
-  if(active>=period*reps){
+  const pos=base+elapsed-3;
+  if(pos>=period*reps){
     days[today()]=(days[today()]||0)+1;
-    save();tone(659);reset(true);return;
+    save();reset(true);return;
   }
+  music(elapsed);
   const prep=elapsed<3;
-  if(!prep) cycle=Math.floor(active/period);
-  const phase=active%period;
-  const up=!prep && phase<hold;
-  const left=prep?3-elapsed:(up?hold:period)-phase;
+  if(!prep) cycle=Math.floor(pos/period);
+  const phase=pos%period;
   const tick=Math.floor(elapsed);
   if(tick!==previousBeat){
     previousBeat=tick;
-    if(prep) cue('准备','放松身体','保持自然呼吸，月亮升起时轻提');
-    else if(up) cue('向内向上','轻提并保持','自然呼吸，不夹臀、不收腹');
-    else cue('松开肌肉','完全放松','慢慢松开，不要向下推');
-    if(!prep && phase<1) tone(587);
-    else if(!prep && phase>=hold && phase<hold+1) tone(294);
-    else tone(440,.022);
+    const up=phase<hold;
+    const remaining=Math.ceil((up?hold:period)-phase);
+    scene.dataset.action=prep?'prep':up?'lift':'rest';
+    if(prep) cue('准备 · 自然呼吸','准备  '+Math.ceil(3-elapsed),'黄条碰到白线时，轻轻提起');
+    else if(up) cue('轻提保持 · 120 BPM','提  '+remaining+' 秒','轻轻向内上提，保持自然呼吸');
+    else cue('完全放松 · 120 BPM','松  '+remaining+' 秒','自然松开，不向下推');
   }
-  const transition=prep?0:Math.min(1,(up?phase:phase-hold)/.72);
-  const smooth=(1-Math.cos(Math.PI*transition))/2;
-  const lift=reduced.matches?Number(up):(prep?0:up?smooth:1-smooth);
-  progress(prep?cycle*period:active);
-  draw(lift,reduced.matches?0:elapsed,Math.ceil(left));
+  progress(prep?base:pos);
+  draw(pos);
   frameId=requestAnimationFrame(frame);
 }
 $('start').onclick=()=>{
   if(running()) return pause();
-  enableAudio();
   state='running';
   $('plan').disabled=true;
   $('stop').hidden=false;
   $('start').textContent='暂停';
   previousBeat=-1;
   base=cycle*period;
-  last=performance.now();
-  start=last;
+  start=last=performance.now();
+  enableAudio();
+  nextStep=0;
   frameId=requestAnimationFrame(frame);
 };
 $('stop').onclick=()=>reset();
@@ -179,6 +224,7 @@ document.addEventListener('visibilitychange',()=>{
   if(document.hidden) pause();
   else if(!running()) save();
 });
+for(const id of ['guide','log']) $(id).addEventListener('click',pause);
 soundButton();
 configure();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});
