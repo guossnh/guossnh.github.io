@@ -4,6 +4,12 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>卓的个人空间</title>
+    <meta name="theme-color" content="#214f42">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="apple-touch-icon" href="/icons/zhuo-180.png">
+    <link rel="icon" href="/icons/zhuo-192.png">
+    <script defer src="/pwa.js"></script>
     <link rel="stylesheet" href="arcade/suite.css">
     <link rel="stylesheet" href="arcade/home.css">
 </head>
@@ -24,9 +30,19 @@
                 <a href="diplay/">DiPlay 下载</a>
                 <button class="ghost-button" type="button" onclick="showTampermonkeyScripts()">油猴脚本</button>
                 <a href="https://github.com/guossnh" target="_blank" rel="noopener noreferrer">GitHub</a>
+                <button id="install" type="button" hidden>安装到桌面</button>
             </nav>
         </header>
 
+        <dialog id="install-help" aria-labelledby="install-title">
+            <form method="dialog">
+                <h2 id="install-title">安装到桌面</h2>
+                <p>电脑上，用 Chrome 或 Edge 打开本站，点击地址栏的安装图标，或在浏览器菜单中选择安装应用。Mac 也可以用 Safari 的「文件 → 添加到程序坞」。</p>
+                <p>iPhone 或 iPad 上，在 Safari 点「分享 → 添加到主屏幕」。安卓手机上，在 Chrome 菜单中选择「安装应用」或「添加到主屏幕」。</p>
+                <p>如果已经安装，可直接从桌面或应用列表打开。</p>
+                <button class="download-btn">知道了</button>
+            </form>
+        </dialog>
         <main>
             <section class="section" id="kids">
                 <div class="section-head">
