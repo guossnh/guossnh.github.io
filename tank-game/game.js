@@ -17,6 +17,7 @@ let grid,
   spawnTimer,
   state,
   clock = 0;
+let baseHP, baseShield, waveSize;
 let freeze,
   fortify,
   cleanup,
@@ -69,6 +70,7 @@ function notify(text, seconds = 1.4) {
 function hud() {
   for (const [id, v, n] of [
     ["stage", stage, 2],
+    ["baseHP",baseHP,1],
     ["score", score, 5],
     ["lives", lives, 2],
     ["enemies", waiting + foes.length, 2],
@@ -101,6 +103,7 @@ function tank(x, y, enemy = false, type = 0) {
     y,
     enemy,
     type,
+    heading: -Math.PI/2, gun: -Math.PI/2,
     dir: enemy ? "down" : "up",
     speed: enemy ? (type === 1 ? 51 : 31) : 59,
     hp: type === 3 ? 3 : 1,
@@ -119,7 +122,10 @@ function loadStage() {
   shots = [];
   sparks = [];
   prize = null;
-  waiting = 20;
+  baseHP=3;
+  baseShield=0;
+  waveSize=Math.min(20,6+stage*2);
+  waiting = waveSize;
   spawnTimer = 0.3;
   freeze = fortify = cleanup = messageTime = 0;
   hud();
@@ -172,10 +178,8 @@ window.addEventListener("keydown", (e) => {
 });
 window.addEventListener("keyup", (e) => held.delete(e.code));
 const stick = $("stick");
-const knob = stick.querySelector(".stick-knob");
 const fire = $("fire");
 const pointers = new Map();
-let origin;
 $("size").oninput = () =>
   document.body.style.setProperty("--size", $("size").value + "px");
 function immersive(enabled) {
@@ -198,78 +202,139 @@ document.addEventListener("fullscreenchange", () =>
 );
 window.addEventListener("resize", resetControls);
 
+let drive = null, aim = null, mouse = null;
+const field = $("field");
 function releaseControl(control) {
-  if (!pointers.has(control)) return;
   const id = pointers.get(control);
+  if (id === undefined) return;
   pointers.delete(control);
-  held.delete(id);
   control.classList.remove("active");
-  if (control === stick) {
-    knob.style.transform = "";
-    stick.style.transform = "";
-  }
+  control.querySelector(".stick-knob").style.transform = "";
+  control.style.transform = "";
+  if (control === stick) drive = null;
+  else aim = null;
   if (control.hasPointerCapture(id)) control.releasePointerCapture(id);
 }
 function resetControls() {
   releaseControl(stick);
   releaseControl(fire);
+  mouse = null;
   held.clear();
   if (player) player.slide = 0;
 }
-function steer(event) {
-  const x = event.clientX - origin.x;
-  const y = event.clientY - origin.y;
-  const distance = Math.hypot(x, y);
-  const travel = (stick.clientWidth - knob.offsetWidth) / 2;
-  const scale = Math.min(1, travel / (distance || 1));
-  knob.style.transform = `translate(${x * scale}px, ${y * scale}px)`;
-  if (distance < 20 - Number($("sense").value)) {
-    held.delete(event.pointerId);
-    return;
-  }
-  const last = held.get(event.pointerId);
-  const bias = last ? (dirs[last][0] ? -5 : 5) : 0;
-  const horizontal = Math.abs(x) > Math.abs(y) + bias;
-  const direction = horizontal
-    ? x < 0
-      ? "left"
-      : "right"
-    : y < 0
-      ? "up"
-      : "down";
-  held.set(event.pointerId, direction);
+function steer(control,event) {
+  const box = control.getBoundingClientRect();
+  const x = event.clientX - box.left - box.width/2;
+  const y = event.clientY - box.top - box.height/2;
+  const distance = Math.hypot(x,y);
+  const knob = control.querySelector(".stick-knob");
+  const travel = (control.clientWidth-knob.offsetWidth)/2;
+  const scale = Math.min(1,travel/(distance || 1));
+  knob.style.transform = 'translate('+x*scale+'px,'+y*scale+'px)';
+  const dead = control === stick ? 20-Number($("sense").value) : 14;
+  const angle = distance < dead ? null : Math.atan2(y,x);
+  if(control === stick) {
+    drive = angle === null ? null : {angle, speed:Math.min(1,distance/travel)};
+  } else aim = angle;
 }
-for (const control of [stick, fire]) {
-  control.addEventListener("pointerdown", (event) => {
-    if (state !== "play" || event.button !== 0 || pointers.has(control)) return;
+for(const control of [stick,fire]) {
+  control.addEventListener("pointerdown", event => {
+    if(state!=="play" || event.button!==0 || pointers.has(control)) return;
     event.preventDefault();
     control.setPointerCapture(event.pointerId);
-    pointers.set(control, event.pointerId);
+    pointers.set(control,event.pointerId);
     control.classList.add("active");
-    if (control === stick) {
-      const box = stick.getBoundingClientRect();
-      origin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
-      if ($("floating").checked) {
-        stick.style.transform =
-          "translate(" +
-          (event.clientX - origin.x) +
-          "px," +
-          (event.clientY - origin.y) +
-          "px)";
-        origin = { x: event.clientX, y: event.clientY };
-      }
-      steer(event);
-    } else held.set(event.pointerId, "fire");
+    mouse = null;
+    if(control===stick && $("floating").checked) {
+      const box=stick.getBoundingClientRect();
+      stick.style.transform='translate('+(event.clientX-box.left-box.width/2)+'px,'+(event.clientY-box.top-box.height/2)+'px)';
+    }
+    steer(control,event);
+    if(control===fire) {
+      pointCannon();
+      shoot(player);
+    }
   });
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    control.addEventListener(type, (event) => {
-      if (pointers.get(control) === event.pointerId) releaseControl(control);
+  control.addEventListener("pointermove",event=>{
+    if(pointers.get(control)===event.pointerId) steer(control,event);
+  });
+  for(const type of ["pointerup","pointercancel","lostpointercapture"]) {
+    control.addEventListener(type,event=>{
+      if(pointers.get(control)===event.pointerId) releaseControl(control);
     });
   }
 }
-stick.addEventListener("pointermove", (event) => {
-  if (pointers.get(stick) === event.pointerId) steer(event);
+function targetMouse(event) {
+  const box=field.getBoundingClientRect();
+  mouse={x:(event.clientX-box.left)*208/box.width,y:(event.clientY-box.top)*208/box.height};
+}
+field.addEventListener("pointermove",event=>{
+  if(state==="play" && event.pointerType==="mouse") targetMouse(event);
 });
+field.addEventListener("pointerdown",event=>{
+  if(state!=="play" || event.button!==0 || event.pointerType!=="mouse") return;
+  field.setPointerCapture(event.pointerId);
+  held.set("mouse","fire");
+  targetMouse(event);
+  pointCannon();
+  shoot(player);
+});
+for(const type of ["pointerup","pointercancel","lostpointercapture"])
+  field.addEventListener(type,()=>held.delete("mouse"));
+
+function pointCannon(){
+  if(aim!==null) player.gun=aim;
+  else if(pointers.has(fire) || held.has("Space")) {
+    let best=Infinity, angle=player.heading;
+    for(const t of foes){
+      const x=t.x-player.x,y=t.y-player.y,d=Math.hypot(x,y);
+      if(d>=best || t.shield>0) continue;
+      let clear=true;
+      for(let i=1;i<d;i+=2){
+        if("sbE".includes(tile(player.x+x*i/d,player.y+y*i/d))){
+          clear=false;break;
+        }
+      }
+      if(clear){best=d;angle=Math.atan2(y,x);}
+    }
+    player.gun=angle;
+  } else if(mouse) player.gun=Math.atan2(mouse.y-player.y,mouse.x-player.x);
+  else player.gun=player.heading;
+}
+function driveTank(dt){
+  let move=drive;
+  if(!move){
+    let x=0,y=0;
+    for(const key of new Set(held.values())){
+      if(dirs[key]){x+=dirs[key][0];y+=dirs[key][1];}
+    }
+    if(x||y) move={angle:Math.atan2(y,x),speed:1};
+  }
+  const t=player;
+  if(move){
+    t.heading=move.angle;
+    t.slide=tile(t.x,t.y)==="i" ? .14 : 0;
+  } else if(t.slide>0) t.slide-=dt;
+  else return;
+  const distance=t.speed*dt*(move?.speed??1);
+  const dx=distance*Math.cos(t.heading),dy=distance*Math.sin(t.heading);
+  const oldX=t.x,oldY=t.y;
+  // Resolve each axis separately so a diagonal input glides along cover.
+  const canX=open(t,t.x+dx,t.y);
+  if(canX) t.x+=dx;
+  const canY=open(t,t.x,t.y+dy);
+  if(canY) t.y+=dy;
+  // At a nearly head-on corner, slide the last few pixels into a clear lane.
+  if((!canX && Math.abs(dx)>Math.abs(dy)*3) || (!canY && Math.abs(dy)>Math.abs(dx)*3)){
+    const across=Math.abs(dx)>Math.abs(dy)?"y":"x";
+    const delta=Math.round(t[across]/8)*8-t[across];
+    const nudge=Math.sign(delta)*Math.min(Math.abs(delta),distance*.75);
+    const nextX=across==="x"?t.x+delta:t.x+dx*4;
+    const nextY=across==="x"?t.y+dy*4:t.y+delta;
+    if(open(t,nextX,nextY) && open(t,t.x+(across==="x"?nudge:0),t.y+(across==="x"?0:nudge))) t[across]+=nudge;
+  }
+  if(oldX!==t.x || oldY!==t.y) feedback.play("move");
+}
 const controls = stick.parentElement;
 for (const type of ["selectstart", "contextmenu"]) {
   controls.addEventListener(type, (event) => event.preventDefault());
@@ -324,19 +389,19 @@ function walk(t, dir, dt) {
 function shoot(t) {
   if (
     t.cool > 0 ||
-    shots.filter((b) => b.owner === t).length >= (t.power >= 2 ? 2 : 1)
+    shots.filter((b) => b.owner === t).length >= (t.enemy ? 1 : 3 + t.power)
   )
     return;
-  const [dx, dy] = dirs[t.dir];
+  const [dx, dy] = t.enemy ? dirs[t.dir] : [Math.cos(t.gun),Math.sin(t.gun)];
   shots.push({
     x: t.x + dx * 6,
     y: t.y + dy * 6,
     dx,
     dy,
     owner: t,
-    speed: t.power || t.type === 2 ? 161 : 125,
+    speed: t.enemy ? (t.type === 2 ? 161 : 125) : 178+12*t.power,
   });
-  t.cool = t.enemy ? 0.7 + Math.random() * 0.55 : 0.22;
+  t.cool = t.enemy ? 0.7 + Math.random() * 0.55 : 0.21 - t.power*.022;
   if (!t.enemy) feedback.play("fire");
 }
 function burst(x, y) {
@@ -487,7 +552,15 @@ function finishStage() {
 function hit(b) {
   const cell = tile(b.x, b.y);
   if (cell === "E") {
+    if(!b.owner.enemy || baseShield>0) return true;
+    baseHP--;
+    baseShield=2.5;
+    hud();
     burst(104, 200);
+    if(baseHP>0){
+      notify("基地受击 · 剩余 "+baseHP+" 点耐久");
+      return true;
+    }
     screen("lost", "基地失守", "本次得分 " + score, "再来一局");
     return true;
   }
@@ -503,8 +576,8 @@ function hit(b) {
     ) {
       // Clear the width of a lane when a shot strikes a brick seam.
       for (const offset of [-3, 0, 3]) {
-        const row = Math.floor((b.y + (b.dx ? offset : 0)) / 8);
-        const col = Math.floor((b.x + (b.dy ? offset : 0)) / 8);
+        const row = Math.floor((b.y + b.dx * offset) / 8);
+        const col = Math.floor((b.x + -b.dy * offset) / 8);
         if (grid[row]?.[col] === cell) grid[row][col] = ".";
       }
     }
@@ -526,21 +599,24 @@ function hit(b) {
   if (!t.enemy) feedback.play("damage");
   burst(t.x, t.y);
   if (t.enemy) {
+    sparks[sparks.length-1].points=(t.type+1)*100;
     foes.splice(foes.indexOf(t), 1);
     score += (t.type + 1) * 100;
     const remaining = waiting + foes.length;
-    if (remaining % 4 === 0) {
+    if (remaining===waveSize-1 || remaining % 4 === 0) {
       const choices = remaining ? bonuses : ["★", "+"];
       prize = {
         x: t.x,
         y: t.y,
-        kind: choices[Math.floor(Math.random() * choices.length)],
+        kind: remaining===waveSize-1 ? "★" : choices[Math.floor(Math.random() * choices.length)],
       };
     }
   } else if (--lives === 0)
     screen("lost", "全军覆没", "本次得分 " + score, "再来一局");
   else {
+    const power=player.power;
     player = tank(72, 200);
+    player.power=Math.max(0,power-1);
     for (const foe of foes)
       if (Math.abs(foe.x - 72) < 15 && Math.abs(foe.y - 200) < 15) {
         foes.splice(foes.indexOf(foe), 1);
@@ -553,21 +629,22 @@ function hit(b) {
 }
 function update(dt) {
   clock += dt;
+  baseShield=Math.max(0,baseShield-dt);
   sparks = sparks.filter((p) => (p.age += dt) < 0.24);
   if (messageTime > 0 && (messageTime -= dt) <= 0) $("notice").hidden = true;
   if (fortify > 0 && (fortify -= dt) <= 0) walls(false);
   freeze = Math.max(0, freeze - dt);
   if (!freeze) spawnTimer -= dt;
-  if (!freeze && waiting && spawnTimer <= 0 && foes.length < 4) {
+  if (!freeze && waiting && spawnTimer <= 0 && foes.length < (stage===1 ? 2 : stage<=3 ? 3 : 4)) {
     const lanes = [8, 104, 200],
-      first = (20 - waiting) % 3;
+      first = (waveSize - waiting) % 3;
     const x = lanes
       .map((_, i) => lanes[(first + i) % 3])
       .find((x) => open(null, x, 8));
     if (x !== undefined) {
-      foes.push(tank(x, 8, true, (20 - waiting + stage - 1) % 4));
+      foes.push(tank(x, 8, true, (waveSize - waiting + stage - 1) % 4));
       waiting--;
-      spawnTimer = 2 - stage * 0.032;
+      spawnTimer = stage<=3 ? 2.8 : 2 - stage * 0.032;
     }
   }
   for (const t of [player, ...foes]) {
@@ -575,16 +652,9 @@ function update(dt) {
     t.shield -= dt;
     t.flash = Math.max(0, (t.flash || 0) - dt);
   }
-  const move = [...held.values()].reverse().find((k) => dirs[k]);
-  if (move) {
-    player.slide = tile(player.x, player.y) === "i" ? 0.14 : 0;
-    if (walk(player, move, dt)) feedback.play("move");
-    else player.slide = 0;
-  } else if (player.slide > 0) {
-    player.slide -= dt;
-    walk(player, player.dir, dt);
-  }
-  if ([...held.values()].includes("fire")) shoot(player);
+  driveTank(dt);
+  pointCannon();
+  if (pointers.has(fire) || [...held.values()].includes("fire")) shoot(player);
   if (!freeze) for (const t of foes) enemyMove(t, dt);
   for (const b of shots) {
     if (b.dead) continue;
@@ -668,7 +738,7 @@ const eagle = [
 function drawTank(t) {
   ctx.save();
   ctx.translate(Math.round(t.x), Math.round(t.y));
-  ctx.rotate((names.indexOf(t.dir) * Math.PI) / 2);
+  ctx.rotate(t.enemy ? names.indexOf(t.dir)*Math.PI/2 : t.heading+Math.PI/2);
   const color = t.flash
     ? "#fff"
     : t.enemy && freeze
@@ -681,9 +751,14 @@ function drawTank(t) {
     for (let i = 0; i < 4; i++) rect(x, -6 + i * 3, 3, 2, color);
   }
   rect(-4, -5, 8, 11, color);
+  if(!t.enemy) ctx.rotate(t.gun-t.heading);
   rect(-3, -2, 6, 6, "#5a594a");
   rect(-2, -4, 5, 5, color);
   rect(-1, -9, 2, 7, color);
+  if(!t.enemy){
+    rect(-1.5,-10,3,2,"#fff3a0");
+    if(t.cool>.15) rect(-2,-13,4,3,"#fff1b2");
+  }
   ctx.restore();
   if (t.shield > 0 && Math.floor(t.shield * 8) % 2) {
     ctx.strokeStyle = "#d9f6ed";
@@ -691,17 +766,46 @@ function drawTank(t) {
   }
 }
 function render() {
-  rect(0, 0, 208, 208, "#101310");
+  rect(0, 0, 208, 208, "#171e1b");
+  // Subtle road markings distinguish the perimeter loop from the crossings.
+  if(outposts[stage-1]){
+    for(const v of [0,192]){
+      rect(v,0,16,208,"#262d28");
+      rect(0,v,208,16,"#262d28");
+      for(let i=20;i<192;i+=12){
+        rect(v+8,i,1,5,"#434940");
+        rect(i,v+8,5,1,"#434940");
+      }
+    }
+    for(let i=16;i<192;i+=16){
+      rect(i,16,1,176,"#202723");
+      rect(16,i,176,1,"#202723");
+    }
+  }
   terrain(false);
   eagle.forEach((row, y) =>
     [...row].forEach((c, x) => {
       if (c === "1") rect(98 + x, 194 + y, 1, 2, "#d7b673");
     }),
   );
+  if(baseShield>0){
+    ctx.strokeStyle="#84f2de";
+    ctx.strokeRect(94,190,20,17);
+  }
+  if(state==="play"){
+    const dx=Math.cos(player.gun),dy=Math.sin(player.gun);
+    for(let d=12;d<76;d+=2){
+      const x=player.x+dx*d,y=player.y+dy*d;
+      if("sbE".includes(tile(x,y))) break;
+      if(d%6===0) rect(x-1,y-1,1.5,1.5,"#ffdc79b3");
+    }
+  }
   [player, ...foes].forEach(drawTank);
   for (const b of shots)
-    rect(Math.round(b.x) - 1, Math.round(b.y) - 1, 3, 3, "#fff3ca");
+    rect(Math.round(b.x) - 1, Math.round(b.y) - 1, 3, 3, b.owner.enemy ? "#ff8064" : "#fff3ca");
+  ctx.globalAlpha=.6;
   terrain(true);
+  ctx.globalAlpha=1;
   if (prize) {
     rect(prize.x - 6, prize.y - 6, 12, 12, "#e8c05b");
     ctx.font = "bold 10px monospace";
@@ -712,10 +816,17 @@ function render() {
     const r = 2 + Math.floor(p.age * 27);
     rect(p.x - r, p.y - 2, r * 2, 4, "#e16837");
     rect(p.x - 2, p.y - r, 4, r * 2, "#ffcf6a");
+    if(p.points){
+      ctx.font="bold 8px monospace";
+      ctx.fillStyle="#ffe397";
+      ctx.fillText("+"+p.points,Math.min(186,Math.max(1,p.x-9)),Math.max(9,p.y-r-3));
+    }
   }
 }
 loadStage();
-screen("ready", "保卫前哨", "守住基地，击退 20 辆敌军坦克", "开始游戏");
+screen("ready", "保卫前哨", matchMedia("(any-pointer:coarse)").matches
+  ? "左杆移动 · 右杆拖动瞄准，按住中心锁敌"
+  : "WASD 移动 · 鼠标瞄准射击 · 空格锁敌", "开始游戏");
 let last = 0,
   carry = 0;
 function frame(now) {

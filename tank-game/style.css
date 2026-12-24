@@ -371,3 +371,33 @@ summary { cursor: pointer; }
   #overlay { gap: 3px; }
   #overlay #hint { display: none; }
 }
+
+#field {touch-action:none;cursor:crosshair}
+#stick,#fire {
+  --accent:#a7dbc1;
+  width:var(--size,112px);height:var(--size,112px);
+  border-radius:50%;display:grid;place-items:center;padding:0;flex-shrink:0;
+  border:2px solid #617667;background:
+    radial-gradient(circle,transparent 48%,#f4ffdd15 49% 50%,transparent 51%),
+    linear-gradient(#788d775c,#788d775c) center/2px 90% no-repeat,
+    linear-gradient(#788d775c,#788d775c) center/90% 2px no-repeat,#202921;
+}
+#fire {--accent:#f9cd67;background-color:#382d1b;border-color:#957338}
+.stick-knob {
+  display:grid;place-items:center;
+  border:2px solid var(--accent);color:#161c17;font-size:14px;
+  background:var(--accent);box-shadow:inset 0 -4px #0002,0 3px 8px #08090788;
+}
+#fire.active,#stick.active {border-color:var(--accent)}
+.active .stick-knob {box-shadow:0 0 18px var(--accent)}
+#baseHP{color:#a7dbc1}
+@media (any-pointer:coarse) and (min-width:900px) and (orientation:landscape){
+  body {--size:144px}
+  .controls,.immersive .controls {inset:auto 3vw 14%}
+  .stick-knob {width:60px;height:60px;font-size:16px}
+}
+@media (max-width:480px){
+  aside label {font-size:10px}
+  aside b {font-size:14px}
+  aside button {padding:6px 3px}
+}

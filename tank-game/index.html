@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>坦克大战 · 卓的个人空间</title>
-    <link rel="stylesheet" href="style.css?v=sound3" />
+    <link rel="stylesheet" href="style.css?v=drive4" />
   </head>
   <body>
     <main>
@@ -15,7 +15,7 @@
           <button id="vibration" hidden>震动 开</button>
         </div>
       </header>
-      <h1>坦克大战 <small>IRON OUTPOST</small></h1>
+      <h1>坦克大战 <small>360° · IRON OUTPOST</small></h1>
       <div class="machine">
         <div class="screen">
           <canvas
@@ -26,7 +26,7 @@
           ></canvas>
           <div id="overlay">
             <strong id="title">保卫前哨</strong
-            ><span id="hint">守住基地，击退 20 辆敌军坦克</span
+            ><span id="hint">左手移动 · 右手瞄准 · 按住自动锁敌</span
             ><select id="choose" aria-label="选择已解锁关卡"></select
             ><button id="action">开始游戏</button>
           </div>
@@ -34,18 +34,19 @@
         </div>
         <aside>
           <div><label>关卡</label><b id="stage">01</b></div>
-          <div><label>剩余敌军</label><b id="enemies">20</b></div>
+          <div><label>剩余敌军</label><b id="enemies">08</b></div>
           <div><label>生命</label><b id="lives">03</b></div>
+          <div><label>基地</label><b id="baseHP">3</b></div>
           <div><label>得分</label><b id="score">00000</b></div>
           <button id="pause" disabled>暂停</button
           ><button id="full">全屏</button>
         </aside>
       </div>
       <div class="controls">
-        <div id="stick" role="group" aria-label="四向移动摇杆">
+        <div id="stick" role="group" aria-label="360度移动摇杆">
           <span class="stick-knob" aria-hidden="true"></span>
         </div>
-        <button type="button" id="fire" class="fire">开火</button>
+        <button type="button" id="fire" class="fire" aria-label="按住锁敌，拖动瞄准开火"><span class="stick-knob">开火</span></button>
       </div>
       <details class="touch-help">
         <summary>摇杆设置</summary>
@@ -57,17 +58,17 @@
         /></label>
         <label><input type="checkbox" id="floating" /> 跟随触点</label>
       </details>
-      <p class="touch-help">拖动摇杆移动，松手停车。按住开火可连射。</p>
+      <p class="touch-help">左杆移动，右杆拖动瞄准并连射。按住右杆中心自动锁定视野内的敌人。</p>
       <details class="guide">
         <summary>道具与存档</summary>
-        <p>★ 提升火力　＋ 增加生命　S 护盾 10 秒</p>
+        <p>基地可承受三次有效攻击，自己的炮弹不会摧毁基地。★ 提升火力　＋ 增加生命　S 护盾 10 秒</p>
         <p>T 冻结敌军 7 秒　B 清除场上敌军　W 加固基地 15 秒</p>
         <p>本浏览器自动保存关卡开始时的生命、得分和火力。重新打开可继续或选择已解锁的关卡。</p>
       </details>
-      <footer>方向键 / WASD 移动　·　空格开火　·　P 暂停</footer>
+      <footer>方向键 / WASD 移动　·　鼠标瞄准，按住左键连射　·　空格锁敌　·　P 暂停</footer>
     </main>
-    <script src="levels.js?v=sound3"></script>
-    <script src="feedback.js?v=sound3"></script>
-    <script src="game.js?v=sound3"></script>
+    <script src="levels.js?v=drive4"></script>
+    <script src="feedback.js?v=drive4"></script>
+    <script src="game.js?v=drive4"></script>
   </body>
 </html>

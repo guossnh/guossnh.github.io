@@ -38,6 +38,56 @@ const plans = [
   'Sf.i.B b.w.Sf .iB.w. Fs..bi .BW.S. sb..bf'
 ];
 
+// Each character is one tank lane. Open flanks and crossings let the
+// player loop around cover without having to destroy it first.
+const outposts = [
+  [
+    ".............",
+    "..bb..b..bb..",
+    ".f....b....f.",
+    ".b..s...s..b.",
+    "....f...f....",
+    "..ww..s..ww..",
+    ".............",
+    ".f..b...b..f.",
+    ".b....s....b.",
+    "...ff...ff...",
+    "..b.......b..",
+    ".............",
+    ".............",
+  ],
+  [
+    ".............",
+    ".bb...s...bb.",
+    "....f...f....",
+    "..w..bbb..w..",
+    "..w.......w..",
+    "....s...s....",
+    ".ff...f...ff.",
+    "...bb...bb...",
+    ".s....w....s.",
+    "....f.w.f....",
+    "..b.......b..",
+    ".............",
+    ".............",
+  ],
+  [
+    ".............",
+    "..s..b.b..s..",
+    ".f.........f.",
+    "...ww...ww...",
+    ".b....s....b.",
+    "...f.....f...",
+    "..s..b.b..s..",
+    ".....f.f.....",
+    ".ww..s.s..ww.",
+    "...b.....b...",
+    ".f....b....f.",
+    ".............",
+    ".............",
+  ],
+];
+
 function makeField(stage) {
   const rows = Array.from({length:13}, () => Array(13).fill('.'));
   plans[stage-1].split(' ').forEach((line, row) => {
@@ -50,8 +100,9 @@ function makeField(stage) {
       else rows[y][x + (col < 3 ? -1 : 1)] = terrain;
     });
   });
+  const layout = outposts[stage-1] || rows;
   const grid = Array.from({length:26}, (_,y) =>
-    Array.from({length:26}, (_,x) => rows[y>>1][x>>1]));
+    Array.from({length:26}, (_,x) => layout[y>>1][x>>1]));
   for (let y=23; y<26; y++) {
     for (let x=11; x<=14; x++) grid[y][x] = y===23 || x===11 || x===14 ? 'b' : 'E';
   }
