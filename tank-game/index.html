@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>坦克大战 · 卓的个人空间</title>
-    <link rel="stylesheet" href="style.css?v=drive4" />
+    <link rel="stylesheet" href="style.css?v=drive5" />
   </head>
   <body>
     <main>
@@ -26,7 +26,7 @@
           ></canvas>
           <div id="overlay">
             <strong id="title">保卫前哨</strong
-            ><span id="hint">左手移动 · 右手瞄准 · 按住自动锁敌</span
+            ><span id="hint">左手转向移动，右手按住开火</span
             ><select id="choose" aria-label="选择已解锁关卡"></select
             ><button id="action">开始游戏</button>
           </div>
@@ -42,11 +42,12 @@
           ><button id="full">全屏</button>
         </aside>
       </div>
+      <p id="rotate-tip">横过设备，左右手分开操作</p>
       <div class="controls">
         <div id="stick" role="group" aria-label="360度移动摇杆">
           <span class="stick-knob" aria-hidden="true"></span>
         </div>
-        <button type="button" id="fire" class="fire" aria-label="按住锁敌，拖动瞄准开火"><span class="stick-knob">开火</span></button>
+        <button type="button" id="fire" class="fire" aria-label="沿车头方向开火，按住连射">开火</button>
       </div>
       <details class="touch-help">
         <summary>摇杆设置</summary>
@@ -58,17 +59,17 @@
         /></label>
         <label><input type="checkbox" id="floating" /> 跟随触点</label>
       </details>
-      <p class="touch-help">左杆移动，右杆拖动瞄准并连射。按住右杆中心自动锁定视野内的敌人。</p>
+      <p class="touch-help">左手控制车头方向，松手停车。右手按住开火，炮弹沿车头方向发射。</p>
       <details class="guide">
         <summary>道具与存档</summary>
         <p>基地可承受三次有效攻击，自己的炮弹不会摧毁基地。★ 提升火力　＋ 增加生命　S 护盾 10 秒</p>
         <p>T 冻结敌军 7 秒　B 清除场上敌军　W 加固基地 15 秒</p>
         <p>本浏览器自动保存关卡开始时的生命、得分和火力。重新打开可继续或选择已解锁的关卡。</p>
       </details>
-      <footer>方向键 / WASD 移动　·　鼠标瞄准，按住左键连射　·　空格锁敌　·　P 暂停</footer>
+      <footer>方向键 / WASD 移动　·　按住空格或鼠标左键连射　·　P 暂停</footer>
     </main>
-    <script src="levels.js?v=drive4"></script>
-    <script src="feedback.js?v=drive4"></script>
-    <script src="game.js?v=drive4"></script>
+    <script src="levels.js?v=drive5"></script>
+    <script src="feedback.js?v=drive5"></script>
+    <script src="game.js?v=drive5"></script>
   </body>
 </html>

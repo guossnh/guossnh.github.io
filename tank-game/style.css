@@ -70,7 +70,7 @@ small {
 canvas {
   display: block;
   width: 100%;
-  image-rendering: pixelated;
+  aspect-ratio: 1;
   background: #101210;
 }
 .screen > div {
@@ -372,8 +372,8 @@ summary { cursor: pointer; }
   #overlay #hint { display: none; }
 }
 
-#field {touch-action:none;cursor:crosshair}
-#stick,#fire {
+#field {touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#stick {
   --accent:#a7dbc1;
   width:var(--size,112px);height:var(--size,112px);
   border-radius:50%;display:grid;place-items:center;padding:0;flex-shrink:0;
@@ -382,13 +382,12 @@ summary { cursor: pointer; }
     linear-gradient(#788d775c,#788d775c) center/2px 90% no-repeat,
     linear-gradient(#788d775c,#788d775c) center/90% 2px no-repeat,#202921;
 }
-#fire {--accent:#f9cd67;background-color:#382d1b;border-color:#957338}
 .stick-knob {
   display:grid;place-items:center;
   border:2px solid var(--accent);color:#161c17;font-size:14px;
   background:var(--accent);box-shadow:inset 0 -4px #0002,0 3px 8px #08090788;
 }
-#fire.active,#stick.active {border-color:var(--accent)}
+#stick.active {border-color:var(--accent)}
 .active .stick-knob {box-shadow:0 0 18px var(--accent)}
 #baseHP{color:#a7dbc1}
 @media (any-pointer:coarse) and (min-width:900px) and (orientation:landscape){
@@ -400,4 +399,22 @@ summary { cursor: pointer; }
   aside label {font-size:10px}
   aside b {font-size:14px}
   aside button {padding:6px 3px}
+}
+
+#fire {
+  width:clamp(82px,calc(var(--size,112px) * .82),118px);
+  height:clamp(82px,calc(var(--size,112px) * .82),118px);
+  padding:0;touch-action:none;font-size:19px;letter-spacing:.08em;
+  background:radial-gradient(circle at 48% 35%,#ffdf86,#e7a733 75%);
+  border:4px solid #654924;box-shadow:0 0 0 3px #c59c52,inset 0 -6px #b77824;
+}
+#fire.active {background:#ffe799;box-shadow:0 0 18px #ffcb67aa,inset 0 4px #ce8f32}
+#rotate-tip {display:none}
+@media (orientation:portrait) and (any-pointer:coarse) {
+  .immersive #rotate-tip {display:block;color:#e1cc91;font-size:13px;margin:5px 0 0}
+  .immersive .machine {width:min(100%,calc(100dvh - var(--size,112px) - 120px))}
+}
+@media (orientation:landscape) and (any-pointer:coarse) {
+  .immersive main {touch-action:none;overscroll-behavior:none}
+  .controls {padding-inline:env(safe-area-inset-left) env(safe-area-inset-right)}
 }

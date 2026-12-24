@@ -103,7 +103,7 @@ function tank(x, y, enemy = false, type = 0) {
     y,
     enemy,
     type,
-    heading: -Math.PI/2, gun: -Math.PI/2,
+    heading: -Math.PI/2,
     dir: enemy ? "down" : "up",
     speed: enemy ? (type === 1 ? 51 : 31) : 59,
     hp: type === 3 ? 3 : 1,
@@ -182,7 +182,13 @@ const fire = $("fire");
 const pointers = new Map();
 $("size").oninput = () =>
   document.body.style.setProperty("--size", $("size").value + "px");
+const orientation = window.screen.orientation;
+let landscapeLocked = false;
 function immersive(enabled) {
+  if (!enabled && landscapeLocked) {
+    orientation.unlock();
+    landscapeLocked = false;
+  }
   document.body.classList.toggle("immersive", enabled);
   $("full").textContent = enabled ? "退出" : "全屏";
   resetControls();
@@ -194,7 +200,16 @@ $("full").onclick = async () => {
     if (enabled) await document.documentElement.requestFullscreen?.();
     else if (document.fullscreenElement) await document.exitFullscreen();
   } catch {
-    /* CSS fills the viewport on browsers without fullscreen support. */
+    // The fixed layout also works without native fullscreen.
+  }
+  if (enabled && orientation?.lock && matchMedia("(any-pointer: coarse)").matches) {
+    try {
+      await orientation.lock("landscape");
+      if (document.body.classList.contains("immersive")) landscapeLocked = true;
+      else orientation.unlock();
+    } catch {
+      // Safari may require the player to physically turn their device.
+    }
   }
 };
 document.addEventListener("fullscreenchange", () =>
@@ -202,27 +217,28 @@ document.addEventListener("fullscreenchange", () =>
 );
 window.addEventListener("resize", resetControls);
 
-let drive = null, aim = null, mouse = null;
+let drive = null;
 const field = $("field");
 function releaseControl(control) {
   const id = pointers.get(control);
   if (id === undefined) return;
   pointers.delete(control);
   control.classList.remove("active");
-  control.querySelector(".stick-knob").style.transform = "";
-  control.style.transform = "";
-  if (control === stick) drive = null;
-  else aim = null;
+  if (control === stick) {
+    stick.querySelector(".stick-knob").style.transform = "";
+    stick.style.transform = "";
+    drive = null;
+  }
   if (control.hasPointerCapture(id)) control.releasePointerCapture(id);
 }
 function resetControls() {
   releaseControl(stick);
   releaseControl(fire);
-  mouse = null;
   held.clear();
   if (player) player.slide = 0;
 }
-function steer(control,event) {
+function steer(event) {
+  const control = stick;
   const box = control.getBoundingClientRect();
   const x = event.clientX - box.left - box.width/2;
   const y = event.clientY - box.top - box.height/2;
@@ -231,11 +247,11 @@ function steer(control,event) {
   const travel = (control.clientWidth-knob.offsetWidth)/2;
   const scale = Math.min(1,travel/(distance || 1));
   knob.style.transform = 'translate('+x*scale+'px,'+y*scale+'px)';
-  const dead = control === stick ? 20-Number($("sense").value) : 14;
-  const angle = distance < dead ? null : Math.atan2(y,x);
-  if(control === stick) {
-    drive = angle === null ? null : {angle, speed:Math.min(1,distance/travel)};
-  } else aim = angle;
+  const dead = 20 - Number($("sense").value);
+  drive = distance < dead ? null : {
+    angle: Math.atan2(y, x), speed: Math.min(1, distance / travel)
+  };
+  if (drive) player.heading = drive.angle;
 }
 for(const control of [stick,fire]) {
   control.addEventListener("pointerdown", event => {
@@ -244,19 +260,15 @@ for(const control of [stick,fire]) {
     control.setPointerCapture(event.pointerId);
     pointers.set(control,event.pointerId);
     control.classList.add("active");
-    mouse = null;
     if(control===stick && $("floating").checked) {
       const box=stick.getBoundingClientRect();
       stick.style.transform='translate('+(event.clientX-box.left-box.width/2)+'px,'+(event.clientY-box.top-box.height/2)+'px)';
     }
-    steer(control,event);
-    if(control===fire) {
-      pointCannon();
-      shoot(player);
-    }
+    if (control === stick) steer(event);
+    else shoot(player);
   });
   control.addEventListener("pointermove",event=>{
-    if(pointers.get(control)===event.pointerId) steer(control,event);
+    if (control === stick && pointers.get(stick) === event.pointerId) steer(event);
   });
   for(const type of ["pointerup","pointercancel","lostpointercapture"]) {
     control.addEventListener(type,event=>{
@@ -264,43 +276,15 @@ for(const control of [stick,fire]) {
     });
   }
 }
-function targetMouse(event) {
-  const box=field.getBoundingClientRect();
-  mouse={x:(event.clientX-box.left)*208/box.width,y:(event.clientY-box.top)*208/box.height};
-}
-field.addEventListener("pointermove",event=>{
-  if(state==="play" && event.pointerType==="mouse") targetMouse(event);
-});
 field.addEventListener("pointerdown",event=>{
   if(state!=="play" || event.button!==0 || event.pointerType!=="mouse") return;
   field.setPointerCapture(event.pointerId);
   held.set("mouse","fire");
-  targetMouse(event);
-  pointCannon();
   shoot(player);
 });
 for(const type of ["pointerup","pointercancel","lostpointercapture"])
   field.addEventListener(type,()=>held.delete("mouse"));
 
-function pointCannon(){
-  if(aim!==null) player.gun=aim;
-  else if(pointers.has(fire) || held.has("Space")) {
-    let best=Infinity, angle=player.heading;
-    for(const t of foes){
-      const x=t.x-player.x,y=t.y-player.y,d=Math.hypot(x,y);
-      if(d>=best || t.shield>0) continue;
-      let clear=true;
-      for(let i=1;i<d;i+=2){
-        if("sbE".includes(tile(player.x+x*i/d,player.y+y*i/d))){
-          clear=false;break;
-        }
-      }
-      if(clear){best=d;angle=Math.atan2(y,x);}
-    }
-    player.gun=angle;
-  } else if(mouse) player.gun=Math.atan2(mouse.y-player.y,mouse.x-player.x);
-  else player.gun=player.heading;
-}
 function driveTank(dt){
   let move=drive;
   if(!move){
@@ -336,8 +320,14 @@ function driveTank(dt){
   if(oldX!==t.x || oldY!==t.y) feedback.play("move");
 }
 const controls = stick.parentElement;
-for (const type of ["selectstart", "contextmenu"]) {
-  controls.addEventListener(type, (event) => event.preventDefault());
+// Shots start on pointerdown. Cancel Safari's follow-up tap gestures only
+// on the play surfaces; native controls and the help text stay accessible.
+for (const surface of [controls, field]) {
+  for (const type of ["touchend", "dblclick", "gesturestart", "selectstart", "contextmenu"]) {
+    surface.addEventListener(type, event => {
+      if (event.cancelable) event.preventDefault();
+    }, { passive: false });
+  }
 }
 window.addEventListener("blur", pause);
 window.addEventListener("pagehide", pause);
@@ -392,7 +382,7 @@ function shoot(t) {
     shots.filter((b) => b.owner === t).length >= (t.enemy ? 1 : 3 + t.power)
   )
     return;
-  const [dx, dy] = t.enemy ? dirs[t.dir] : [Math.cos(t.gun),Math.sin(t.gun)];
+  const [dx, dy] = t.enemy ? dirs[t.dir] : [Math.cos(t.heading),Math.sin(t.heading)];
   shots.push({
     x: t.x + dx * 6,
     y: t.y + dy * 6,
@@ -653,7 +643,6 @@ function update(dt) {
     t.flash = Math.max(0, (t.flash || 0) - dt);
   }
   driveTank(dt);
-  pointCannon();
   if (pointers.has(fire) || [...held.values()].includes("fire")) shoot(player);
   if (!freeze) for (const t of foes) enemyMove(t, dt);
   for (const b of shots) {
@@ -737,7 +726,7 @@ const eagle = [
 ];
 function drawTank(t) {
   ctx.save();
-  ctx.translate(Math.round(t.x), Math.round(t.y));
+  ctx.translate(t.x, t.y);
   ctx.rotate(t.enemy ? names.indexOf(t.dir)*Math.PI/2 : t.heading+Math.PI/2);
   const color = t.flash
     ? "#fff"
@@ -746,25 +735,43 @@ function drawTank(t) {
       : t.enemy
         ? ["#c6c8b8", "#e79776", "#a9c5d9", "#b5b19e"][t.type]
         : "#ffd060";
-  for (const x of [-7, 4]) {
-    rect(x, -7, 3, 14, "#53564a");
-    for (let i = 0; i < 4; i++) rect(x, -6 + i * 3, 3, 2, color);
+  // One local coordinate system for tracks, hull and fixed barrel.
+  rect(-6.8,-6.8,13.6,13.6,"#101611");
+  for (const x of [-6.5, 4]) {
+    rect(x,-6.4,2.5,12.8,"#323932");
+    for (let i=0;i<6;i++) {
+      rect(x,-6+i*2.1,2.5,1.45,color);
+      rect(x,-6+i*2.1,.5,1.45,"#ffffff70");
+    }
   }
-  rect(-4, -5, 8, 11, color);
-  if(!t.enemy) ctx.rotate(t.gun-t.heading);
-  rect(-3, -2, 6, 6, "#5a594a");
-  rect(-2, -4, 5, 5, color);
-  rect(-1, -9, 2, 7, color);
-  if(!t.enemy){
-    rect(-1.5,-10,3,2,"#fff3a0");
-    if(t.cool>.15) rect(-2,-13,4,3,"#fff1b2");
-  }
+  rect(-4,-5.8,8,11.9,color);
+  rect(-4,4,8,2,"#0004");
+  for (const x of [-3, -1, 1]) rect(x,4,1,.8,"#30362f");
+  rect(-3.4,-3.8,6.8,7.1,"#36372a");
+  rect(-2.8,-3.3,5.6,5.6,color);
+  rect(-2.8,-3.3,5.6,.65,"#ffffff8c");
+  rect(-1.4,-1.5,2.8,2.6,"#0006");
+  rect(-1.3,-9,2.6,6.8,"#282c25");
+  rect(-.85,-9,1.7,6.6,color);
+  rect(-1.35,-10,2.7,2,t.enemy?color:"#fff4af");
+  if(!t.enemy && t.cool>.15) rect(-1.8,-13,3.6,3,"#fff1b2");
   ctx.restore();
   if (t.shield > 0 && Math.floor(t.shield * 8) % 2) {
     ctx.strokeStyle = "#d9f6ed";
     ctx.strokeRect(Math.round(t.x) - 8.5, Math.round(t.y) - 8.5, 17, 17);
   }
 }
+// Keep the map and collision grid at 208 units. Render at display density
+// so diagonal edges are rasterized after rotation, not enlarged from 14px.
+function resizeField() {
+  const side = Math.max(208, Math.min(1664, Math.round(field.clientWidth * devicePixelRatio)));
+  if (field.width === side && field.height === side) return;
+  field.width = field.height = side;
+  ctx.setTransform(side / 208, 0, 0, side / 208, 0, 0);
+}
+resizeField();
+if (window.ResizeObserver) new ResizeObserver(resizeField).observe(field);
+window.addEventListener("resize", resizeField);
 function render() {
   rect(0, 0, 208, 208, "#171e1b");
   // Subtle road markings distinguish the perimeter loop from the crossings.
@@ -793,7 +800,7 @@ function render() {
     ctx.strokeRect(94,190,20,17);
   }
   if(state==="play"){
-    const dx=Math.cos(player.gun),dy=Math.sin(player.gun);
+    const dx=Math.cos(player.heading),dy=Math.sin(player.heading);
     for(let d=12;d<76;d+=2){
       const x=player.x+dx*d,y=player.y+dy*d;
       if("sbE".includes(tile(x,y))) break;
@@ -825,8 +832,8 @@ function render() {
 }
 loadStage();
 screen("ready", "保卫前哨", matchMedia("(any-pointer:coarse)").matches
-  ? "左杆移动 · 右杆拖动瞄准，按住中心锁敌"
-  : "WASD 移动 · 鼠标瞄准射击 · 空格锁敌", "开始游戏");
+  ? "左手转向移动 · 右手按住向前开火"
+  : "WASD 转向移动 · 按住空格向前开火", "开始游戏");
 let last = 0,
   carry = 0;
 function frame(now) {
