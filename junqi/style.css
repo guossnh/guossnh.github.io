@@ -72,3 +72,61 @@ th,td{padding:3px;border-bottom:1px solid #deded0}
   #notice{font-size:13px;padding:7px 8px}
   #saved{font-size:11px}
 }
+
+.cell{left:var(--x);top:var(--y)}
+#board-fullscreen{
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-height:40px;padding:6px 12px;border:0;background:var(--ink);color:white;
+  font-size:14px;white-space:nowrap
+}
+#board-fullscreen[aria-pressed=false] path:last-child,
+#board-fullscreen[aria-pressed=true] path:first-child{display:none}
+.board-only,.board-only body{overflow:hidden;overscroll-behavior:none}
+.board-only :is(.game-bar,aside,#mode,#round){display:none}
+.board-only main{display:block;padding:0}
+.board-only .table{
+  position:fixed;inset:0;max-width:none;height:100vh;height:100dvh;
+  display:grid;grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto minmax(0,1fr) auto;
+  padding:max(4px,env(safe-area-inset-top)) max(4px,env(safe-area-inset-right))
+    max(4px,env(safe-area-inset-bottom)) max(4px,env(safe-area-inset-left));
+  background:var(--paper);touch-action:none;user-select:none;-webkit-user-select:none
+}
+.board-only .heading{grid-area:1/2;margin:0 0 4px 5px}
+.board-only #notice{
+  grid-area:1/1;box-sizing:border-box;height:40px;margin:0 0 4px;padding:2px 6px;
+  font-size:13px;line-height:1.3;overflow:hidden
+}
+.board-only #review{grid-area:2/1/3/-1;margin:0 0 4px}
+.board-only #review button{padding:5px;font-size:13px}
+.board-only #alerts{grid-area:4/1/5/-1;padding:2px;font-size:12px}
+.board-only .play-area{
+  grid-area:3/1/4/-1;container:play / size;display:grid;place-items:center;
+  grid-template:100% / 100%;min-height:0;touch-action:none
+}
+.board-only .frame{
+  width:min(100cqw,68cqh);height:min(100cqh,205cqw);padding:4px;border-width:4px;box-shadow:none
+}
+.board-only .map{height:100%;width:100%;aspect-ratio:auto;container-type:size}
+.board-only .cell{width:16%;height:5.8%;font-size:min(4.4cqw,3cqh);white-space:nowrap}
+.board-only .cell.camp{width:11%;height:6.5%;font-size:3.3cqw}
+.board-only .cell.empty{font-size:3cqw}
+.board-only .cell.base:after{font-size:2.4cqw;top:93%}
+.board-only .cell[data-mark]::before{font-size:clamp(9px,2.7cqw,14px)}
+/* In landscape rotate the routes and station coordinates, keeping labels upright. */
+@container play (aspect-ratio > 1/1){
+  .board-only .frame{width:min(100cqw,220cqh);height:min(100cqh,68cqw)}
+  .board-only #routes{
+    inset:50% auto auto 50%;width:100cqh;height:100cqw;
+    transform:translate(-50%,-50%) rotate(-90deg)
+  }
+  .board-only #routes text{transform-box:fill-box;transform-origin:center;transform:rotate(90deg)}
+  .board-only .cell{
+    left:var(--y);top:calc(100% - var(--x));width:6.7%;height:12%;
+    font-size:min(2.45cqw,4.1cqh)
+  }
+  .board-only .cell.camp{width:6.6%;height:10.4%;font-size:min(2.2cqw,4cqh)}
+  .board-only .cell.empty{font-size:1.95cqw}
+  .board-only .cell.base:after{font-size:1.5cqw}
+  .board-only .cell[data-mark]::before{font-size:clamp(9px,1.65cqw,14px)}
+}

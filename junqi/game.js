@@ -81,8 +81,7 @@ function animateMove(move,mover,target) {
   const ghost = document.createElement('span');
   ghost.className = 'cell piece ghost '+mover.side;
   ghost.textContent = Junqi.names[mover.rank];
-  ghost.style.left = end.style.left;
-  ghost.style.top = end.style.top;
+  placeCell(ghost, move.to);
   el('board').append(ghost);
   ghost.animate([{translate:dx+'px '+dy+'px'},{translate:'0 0'}],{duration,easing:'ease-out'}).onfinish = () => ghost.remove();
   if (game.board[move.to] === mover) {
@@ -100,6 +99,11 @@ const position = i => ({
   x: 50 + (i % Junqi.cols) * 100,
   y: 36 + Math.floor(i / Junqi.cols) * 60 + (i >= 30 ? 48 : 0)
 });
+function placeCell(node, index) {
+  const {x,y} = position(index);
+  node.style.setProperty('--x', x / 5 + '%');
+  node.style.setProperty('--y', y / 7.8 + '%');
+}
 function drawMap() {
   const routes = el('routes');
   const lines = Junqi.edges.map(({a,b,rail}) => {
@@ -119,9 +123,7 @@ function render() {
     if (!btn) {
       btn = document.createElement('button');
       btn.onclick = () => clickCell(i);
-      const {x,y} = position(i);
-      btn.style.left = (x / 5) + '%';
-      btn.style.top = (y / 7.8) + '%';
+      placeCell(btn, i);
       board.append(btn);
     }
     const title = !p ? '空位' : p.open ? label(p) : '暗棋';
@@ -302,3 +304,35 @@ window.addEventListener('storage', event => {
 drawMap();
 loadSession();
 if (storageReady && !localStorage.getItem(sessions.key)) save();
+
+// Keep the existing game and dialogs mounted. The fixed layout also works
+// in installed apps and browsers that decline native fullscreen.
+const fullscreenButton = el('board-fullscreen');
+const root = document.documentElement;
+let previousScroll = 0;
+function boardOnly(enabled) {
+  if (root.classList.contains('board-only') === enabled) return;
+  if (enabled) previousScroll = window.scrollY;
+  root.classList.toggle('board-only',enabled);
+  fullscreenButton.setAttribute('aria-pressed',String(enabled));
+  fullscreenButton.querySelector('span').textContent = enabled ? '退出全屏' : '棋盘全屏';
+  if (!enabled) window.scrollTo(0,previousScroll);
+}
+function exitBoard() {
+  boardOnly(false);
+  if (document.fullscreenElement === root) document.exitFullscreen().catch(() => {});
+}
+fullscreenButton.onclick = () => {
+  if (root.classList.contains('board-only')) return exitBoard();
+  boardOnly(true);
+  if (document.fullscreenEnabled && !document.fullscreenElement) {
+    root.requestFullscreen().catch(() => { /* Keep the viewport layout. */ });
+  }
+};
+document.addEventListener('fullscreenchange', () => {
+  if (!document.fullscreenElement) boardOnly(false);
+});
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && root.classList.contains('board-only') &&
+      !document.querySelector('dialog[open]')) exitBoard();
+});
