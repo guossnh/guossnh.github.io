@@ -70,7 +70,7 @@ function notify(text, seconds = 1.4) {
 function hud() {
   for (const [id, v, n] of [
     ["stage", stage, 2],
-    ["baseHP",baseHP,1],
+    ["baseHP", baseHP, 1],
     ["score", score, 5],
     ["lives", lives, 2],
     ["enemies", waiting + foes.length, 2],
@@ -96,6 +96,13 @@ function screen(mode, title = "", hint = "", action = "") {
   $("hint").textContent = hint;
   $("action").textContent = action;
   $("pause").disabled = mode !== "play";
+  $("loot").hidden = true;
+  $("buffs").hidden = mode !== "play";
+  if (["won", "lost", "clear"].includes(mode)) {
+    saveBest();
+    missionReport();
+  }
+  showMode();
 }
 function tank(x, y, enemy = false, type = 0) {
   return {
@@ -103,7 +110,7 @@ function tank(x, y, enemy = false, type = 0) {
     y,
     enemy,
     type,
-    heading: -Math.PI/2,
+    heading: -Math.PI / 2,
     dir: enemy ? "down" : "up",
     speed: enemy ? (type === 1 ? 51 : 31) : 59,
     hp: type === 3 ? 3 : 1,
@@ -115,16 +122,16 @@ function tank(x, y, enemy = false, type = 0) {
 }
 function loadStage() {
   const power = player?.power || 0;
-  grid = makeField(stage);
+
   player = tank(72, 200);
   player.power = power;
   foes = [];
   shots = [];
   sparks = [];
   prize = null;
-  baseHP=3;
-  baseShield=0;
-  waveSize=Math.min(20,6+stage*2);
+  prepareWave();
+  baseShield = 0;
+  waveSize = mode === "daily" ? 14 : Math.min(20, 6 + stage * 2);
   waiting = waveSize;
   spawnTimer = 0.3;
   freeze = fortify = cleanup = messageTime = 0;
@@ -132,24 +139,41 @@ function loadStage() {
 }
 function action() {
   feedback.unlock();
-  if (state !== "paused") feedback.play("start");
-  if (!choose.hidden) {
-    const start =
-      choose.value === "resume"
-        ? checkpoint
-        : { stage: Number(choose.value), score: 0, lives: 3, power: 0 };
-    ({ stage, score, lives } = start);
-    player = { power: start.power };
-    loadStage();
-  } else if (state === "clear") {
-    stage++;
-    loadStage();
+  if (state === "paused") return screen("play");
+  if (!["ready", "won", "lost"].includes(state)) return;
+  feedback.play("start");
+  day = dateNumber();
+  const resume = mode === "campaign" && choose.value === "resume" && checkpoint;
+  const start = resume || {
+    stage: mode === "campaign" ? Number(choose.value) : 1,
+    lives: 3,
+    score: 0,
+    power: 0,
+  };
+  ({ stage, score, lives } = start);
+  player = { power: start.power };
+  baseHP = start.baseHP || 3;
+  perks = { ...start.perks };
+  if (mode === "daily") {
+    const r = dailyConfig(day).rule;
+    if (r === 1) perks.blast = 1;
+    if (r === 2) {
+      perks.twin = perks.rapid = 1;
+      baseHP = 1;
+    }
   }
-  if (state !== "paused") {
-    checkpoint = { stage, lives, score, power: player.power };
-    saveProgress();
+  if (
+    resume &&
+    start.offer?.length === 3 &&
+    start.offer.every((id) => Object.hasOwn(upgrades, id))
+  ) {
+    loadStage();
+    stats = start.stats;
+    offer = [...start.offer];
+    showChoices();
+    return;
   }
-  screen("play");
+  startWave();
 }
 $("action").onclick = action;
 function pause() {
@@ -202,7 +226,11 @@ $("full").onclick = async () => {
   } catch {
     // The fixed layout also works without native fullscreen.
   }
-  if (enabled && orientation?.lock && matchMedia("(any-pointer: coarse)").matches) {
+  if (
+    enabled &&
+    orientation?.lock &&
+    matchMedia("(any-pointer: coarse)").matches
+  ) {
     try {
       await orientation.lock("landscape");
       if (document.body.classList.contains("immersive")) landscapeLocked = true;
@@ -240,93 +268,132 @@ function resetControls() {
 function steer(event) {
   const control = stick;
   const box = control.getBoundingClientRect();
-  const x = event.clientX - box.left - box.width/2;
-  const y = event.clientY - box.top - box.height/2;
-  const distance = Math.hypot(x,y);
+  const x = event.clientX - box.left - box.width / 2;
+  const y = event.clientY - box.top - box.height / 2;
+  const distance = Math.hypot(x, y);
   const knob = control.querySelector(".stick-knob");
-  const travel = (control.clientWidth-knob.offsetWidth)/2;
-  const scale = Math.min(1,travel/(distance || 1));
-  knob.style.transform = 'translate('+x*scale+'px,'+y*scale+'px)';
+  const travel = (control.clientWidth - knob.offsetWidth) / 2;
+  const scale = Math.min(1, travel / (distance || 1));
+  knob.style.transform = "translate(" + x * scale + "px," + y * scale + "px)";
   const dead = 20 - Number($("sense").value);
-  drive = distance < dead ? null : {
-    angle: Math.atan2(y, x), speed: Math.min(1, distance / travel)
-  };
+  drive =
+    distance < dead
+      ? null
+      : {
+          angle: Math.atan2(y, x),
+          speed: Math.min(1, distance / travel),
+        };
   if (drive) player.heading = drive.angle;
 }
-for(const control of [stick,fire]) {
-  control.addEventListener("pointerdown", event => {
-    if(state!=="play" || event.button!==0 || pointers.has(control)) return;
+for (const control of [stick, fire]) {
+  control.addEventListener("pointerdown", (event) => {
+    if (state !== "play" || event.button !== 0 || pointers.has(control)) return;
     event.preventDefault();
     control.setPointerCapture(event.pointerId);
-    pointers.set(control,event.pointerId);
+    pointers.set(control, event.pointerId);
     control.classList.add("active");
-    if(control===stick && $("floating").checked) {
-      const box=stick.getBoundingClientRect();
-      stick.style.transform='translate('+(event.clientX-box.left-box.width/2)+'px,'+(event.clientY-box.top-box.height/2)+'px)';
+    if (control === stick && $("floating").checked) {
+      const box = stick.getBoundingClientRect();
+      stick.style.transform =
+        "translate(" +
+        (event.clientX - box.left - box.width / 2) +
+        "px," +
+        (event.clientY - box.top - box.height / 2) +
+        "px)";
     }
     if (control === stick) steer(event);
     else shoot(player);
   });
-  control.addEventListener("pointermove",event=>{
-    if (control === stick && pointers.get(stick) === event.pointerId) steer(event);
+  control.addEventListener("pointermove", (event) => {
+    if (control === stick && pointers.get(stick) === event.pointerId)
+      steer(event);
   });
-  for(const type of ["pointerup","pointercancel","lostpointercapture"]) {
-    control.addEventListener(type,event=>{
-      if(pointers.get(control)===event.pointerId) releaseControl(control);
+  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    control.addEventListener(type, (event) => {
+      if (pointers.get(control) === event.pointerId) releaseControl(control);
     });
   }
 }
-field.addEventListener("pointerdown",event=>{
-  if(state!=="play" || event.button!==0 || event.pointerType!=="mouse") return;
+field.addEventListener("pointerdown", (event) => {
+  if (state !== "play" || event.button !== 0 || event.pointerType !== "mouse")
+    return;
   field.setPointerCapture(event.pointerId);
-  held.set("mouse","fire");
+  held.set("mouse", "fire");
   shoot(player);
 });
-for(const type of ["pointerup","pointercancel","lostpointercapture"])
-  field.addEventListener(type,()=>held.delete("mouse"));
+for (const type of ["pointerup", "pointercancel", "lostpointercapture"])
+  field.addEventListener(type, () => held.delete("mouse"));
 
-function driveTank(dt){
-  let move=drive;
-  if(!move){
-    let x=0,y=0;
-    for(const key of new Set(held.values())){
-      if(dirs[key]){x+=dirs[key][0];y+=dirs[key][1];}
+function driveTank(dt) {
+  let move = drive;
+  if (!move) {
+    let x = 0,
+      y = 0;
+    for (const key of new Set(held.values())) {
+      if (dirs[key]) {
+        x += dirs[key][0];
+        y += dirs[key][1];
+      }
     }
-    if(x||y) move={angle:Math.atan2(y,x),speed:1};
+    if (x || y) move = { angle: Math.atan2(y, x), speed: 1 };
   }
-  const t=player;
-  if(move){
-    t.heading=move.angle;
-    t.slide=tile(t.x,t.y)==="i" ? .14 : 0;
-  } else if(t.slide>0) t.slide-=dt;
+  const t = player;
+  if (move) {
+    t.heading = move.angle;
+    t.slide = tile(t.x, t.y) === "i" ? 0.14 : 0;
+  } else if (t.slide > 0) t.slide -= dt;
   else return;
-  const distance=t.speed*dt*(move?.speed??1);
-  const dx=distance*Math.cos(t.heading),dy=distance*Math.sin(t.heading);
-  const oldX=t.x,oldY=t.y;
+  const distance =
+    t.speed * dt * (move?.speed ?? 1) * groundSpeed() * (rule === 0 ? 1.25 : 1);
+  const dx = distance * Math.cos(t.heading),
+    dy = distance * Math.sin(t.heading);
+  const oldX = t.x,
+    oldY = t.y;
   // Resolve each axis separately so a diagonal input glides along cover.
-  const canX=open(t,t.x+dx,t.y);
-  if(canX) t.x+=dx;
-  const canY=open(t,t.x,t.y+dy);
-  if(canY) t.y+=dy;
+  const canX = open(t, t.x + dx, t.y);
+  if (canX) t.x += dx;
+  const canY = open(t, t.x, t.y + dy);
+  if (canY) t.y += dy;
   // At a nearly head-on corner, slide the last few pixels into a clear lane.
-  if((!canX && Math.abs(dx)>Math.abs(dy)*3) || (!canY && Math.abs(dy)>Math.abs(dx)*3)){
-    const across=Math.abs(dx)>Math.abs(dy)?"y":"x";
-    const delta=Math.round(t[across]/8)*8-t[across];
-    const nudge=Math.sign(delta)*Math.min(Math.abs(delta),distance*.75);
-    const nextX=across==="x"?t.x+delta:t.x+dx*4;
-    const nextY=across==="x"?t.y+dy*4:t.y+delta;
-    if(open(t,nextX,nextY) && open(t,t.x+(across==="x"?nudge:0),t.y+(across==="x"?0:nudge))) t[across]+=nudge;
+  if (
+    (!canX && Math.abs(dx) > Math.abs(dy) * 3) ||
+    (!canY && Math.abs(dy) > Math.abs(dx) * 3)
+  ) {
+    const across = Math.abs(dx) > Math.abs(dy) ? "y" : "x";
+    const delta = Math.round(t[across] / 8) * 8 - t[across];
+    const nudge = Math.sign(delta) * Math.min(Math.abs(delta), distance * 0.75);
+    const nextX = across === "x" ? t.x + delta : t.x + dx * 4;
+    const nextY = across === "x" ? t.y + dy * 4 : t.y + delta;
+    if (
+      open(t, nextX, nextY) &&
+      open(
+        t,
+        t.x + (across === "x" ? nudge : 0),
+        t.y + (across === "x" ? 0 : nudge),
+      )
+    )
+      t[across] += nudge;
   }
-  if(oldX!==t.x || oldY!==t.y) feedback.play("move");
+  if (oldX !== t.x || oldY !== t.y) feedback.play("move");
 }
 const controls = stick.parentElement;
 // Shots start on pointerdown. Cancel Safari's follow-up tap gestures only
 // on the play surfaces; native controls and the help text stay accessible.
 for (const surface of [controls, field]) {
-  for (const type of ["touchend", "dblclick", "gesturestart", "selectstart", "contextmenu"]) {
-    surface.addEventListener(type, event => {
-      if (event.cancelable) event.preventDefault();
-    }, { passive: false });
+  for (const type of [
+    "touchend",
+    "dblclick",
+    "gesturestart",
+    "selectstart",
+    "contextmenu",
+  ]) {
+    surface.addEventListener(
+      type,
+      (event) => {
+        if (event.cancelable) event.preventDefault();
+      },
+      { passive: false },
+    );
   }
 }
 window.addEventListener("blur", pause);
@@ -377,22 +444,20 @@ function walk(t, dir, dt) {
   return true;
 }
 function shoot(t) {
-  if (
-    t.cool > 0 ||
-    shots.filter((b) => b.owner === t).length >= (t.enemy ? 1 : 3 + t.power)
-  )
-    return;
-  const [dx, dy] = t.enemy ? dirs[t.dir] : [Math.cos(t.heading),Math.sin(t.heading)];
+  if (t.cool > 0) return;
+  if (!t.enemy) return volley(t);
+  if (shots.some((b) => b.owner === t)) return;
+  const [dx, dy] = dirs[t.dir];
   shots.push({
     x: t.x + dx * 6,
     y: t.y + dy * 6,
     dx,
     dy,
     owner: t,
-    speed: t.enemy ? (t.type === 2 ? 161 : 125) : 178+12*t.power,
+    speed: t.type === 2 ? 161 : 125,
   });
-  t.cool = t.enemy ? 0.7 + Math.random() * 0.55 : 0.21 - t.power*.022;
-  if (!t.enemy) feedback.play("fire");
+  t.cool = 0.7 + roll() * 0.55;
+  t.recoil = 0.09;
 }
 function burst(x, y) {
   sparks.push({ x, y, age: 0 });
@@ -437,8 +502,12 @@ function route(t, target) {
   return turn;
 }
 function enemyMove(t, dt) {
+  if (t.boss) return bossMove(t, dt);
   const target =
-    t.type === 1 || (t.type === 2 && stage > 5) ? player : { x: 104, y: 200 };
+    (t.type === 1 || (t.type === 2 && stage > 5)) &&
+    tile(player.x, player.y) !== "f"
+      ? player
+      : { x: 104, y: 200 };
   const x = target.x - t.x,
     y = target.y - t.y;
   const aligned = Math.abs(x) < 5 || Math.abs(y) < 5;
@@ -449,7 +518,7 @@ function enemyMove(t, dt) {
       const [dx, dy] = dirs[d];
       return open(t, t.x + dx * 2, t.y + dy * 2);
     });
-    if (aligned && Math.random() < 0.8) {
+    if (aligned && roll() < 0.8) {
       t.dir =
         Math.abs(x) > Math.abs(y)
           ? x > 0
@@ -459,16 +528,15 @@ function enemyMove(t, dt) {
             ? "down"
             : "up";
       shoot(t);
-    } else if (preferred && Math.random() < 0.45 + stage * 0.012) {
+    } else if (preferred && roll() < 0.45 + stage * 0.012) {
       t.dir = preferred;
-    } else if (free.length)
-      t.dir = free[Math.floor(Math.random() * free.length)];
-    t.decision = 0.35 + Math.random() * 0.3;
+    } else if (free.length) t.dir = free[Math.floor(roll() * free.length)];
+    t.decision = 0.35 + roll() * 0.3;
   }
   if (!walk(t, t.dir, dt)) {
     shoot(t);
     t.decision = Math.min(t.decision, 0.18);
-  } else if (Math.random() < dt * 1.2) shoot(t);
+  } else if (roll() < dt * 1.2) shoot(t);
 }
 const bonuses = ["★", "+", "S", "T", "B", "W"];
 function walls(reinforced) {
@@ -484,79 +552,96 @@ function walls(reinforced) {
     }
 }
 function collect() {
-  let label;
-  switch (prize.kind) {
+  const kind = prize.kind;
+  prize = null;
+  let value = "";
+  switch (kind) {
     case "★":
       player.power = Math.min(3, player.power + 1);
-      label = "火力 " + player.power + " 级";
+      value = player.power;
       break;
     case "+":
       lives++;
-      label = "生命 +1";
+      value = "+1";
       break;
     case "S":
-      player.shield = 10;
-      label = "护盾 10 秒";
+      player.shield = Math.max(10, player.shield);
+      value = Math.ceil(player.shield) + "s";
       break;
     case "T":
       freeze = 7;
-      label = "敌军冻结 7 秒";
+      value = "7s";
       break;
     case "W":
       fortify = 15;
       walls(true);
-      label = "基地加固 15 秒";
+      value = "15s";
       break;
     case "B":
-      for (const t of foes) {
-        burst(t.x, t.y);
-        score += (t.type + 1) * 100;
-      }
-      foes = [];
+      value = foes.length;
+      for (const t of [...foes])
+        if (t.boss) damage(t, 5);
+        else kill(t);
       shots = shots.filter((b) => !b.owner.enemy);
-      label = "清除场上敌军";
       break;
   }
-  prize = null;
   score += 500;
   feedback.play("pickup");
   hud();
-  notify(label);
+  flashIcon(kind, value);
 }
 function finishStage() {
-  if (stage === plans.length) {
-    checkpoint = null;
-    screen("won", "作战胜利", "全部完成 · 得分 " + score, "重新挑战");
-  } else {
-    unlocked = Math.max(unlocked, stage + 1);
-    checkpoint = { stage: stage + 1, lives, score, power: player.power };
+  if (mode === "daily" || (mode === "campaign" && stage === plans.length)) {
+    if (mode === "campaign") {
+      checkpoint = null;
+      saveProgress();
+    }
     screen(
-      "clear",
-      "战区肃清",
-      "第 " + stage + " 关完成 · 得分 " + score,
-      "进入下一关",
+      "won",
+      mode === "daily" ? "今日挑战完成" : "作战胜利",
+      "得分 " + score,
+      "重新挑战",
     );
+    return;
   }
-  saveProgress();
+  offer = drawChoices();
+  if (mode === "campaign") {
+    unlocked = Math.max(unlocked, stage + 1);
+    checkpointNow(true);
+  }
+  showChoices();
 }
 function hit(b) {
+  if (siteImpact(b)) return true;
   const cell = tile(b.x, b.y);
   if (cell === "E") {
-    if(!b.owner.enemy || baseShield>0) return true;
+    if (!b.owner.enemy || baseShield > 0) return true;
     baseHP--;
-    baseShield=2.5;
+    baseShield = 2.5;
     hud();
     burst(104, 200);
-    if(baseHP>0){
-      notify("基地受击 · 剩余 "+baseHP+" 点耐久");
+    if (baseHP > 0) {
+      notify("基地受击 · 剩余 " + baseHP + " 点耐久");
       return true;
     }
     screen("lost", "基地失守", "本次得分 " + score, "再来一局");
     return true;
   }
   if (cell === "s" || cell === "b") {
+    if (cell === "s" && b.bounce && b.owner.power < 3) {
+      const crossX = tile(b.x, b.prevY) === "s";
+      const crossY = tile(b.prevX, b.y) === "s";
+      if (crossX || !crossY) b.dx *= -1;
+      if (crossY || !crossX) b.dy *= -1;
+      b.x = b.prevX;
+      b.y = b.prevY;
+      b.bounce--;
+      feedback.play("metal");
+      return false;
+    }
     if (
       cell === "b" ||
+      b.smash ||
       (!b.owner.enemy &&
         b.owner.power >= 3 &&
         b.x >= 0 &&
@@ -581,60 +666,81 @@ function hit(b) {
   );
   if (!t) return false;
   if (t.shield > 0) return true;
-  if (--t.hp > 0) {
-    t.flash = 0.12;
-    feedback.play("metal");
-    return true;
-  }
-  if (!t.enemy) feedback.play("damage");
-  burst(t.x, t.y);
   if (t.enemy) {
-    sparks[sparks.length-1].points=(t.type+1)*100;
-    foes.splice(foes.indexOf(t), 1);
-    score += (t.type + 1) * 100;
-    const remaining = waiting + foes.length;
-    if (remaining===waveSize-1 || remaining % 4 === 0) {
-      const choices = remaining ? bonuses : ["★", "+"];
-      prize = {
-        x: t.x,
-        y: t.y,
-        kind: remaining===waveSize-1 ? "★" : choices[Math.floor(Math.random() * choices.length)],
-      };
+    stats.hits++;
+    const area = perks.blast || b.missile;
+    damage(t, perks.pierce || b.missile ? 2 : 1);
+    if (area) {
+      for (const other of [...foes])
+        if (other !== t && near(other, b, 22)) damage(other, 1);
+      sparks.push({ x: b.x, y: b.y, age: 0, blast: 22 });
+      for (const s of sites)
+        if (s.kind === "oil" && near(s, b, 22)) detonate(s);
     }
-  } else if (--lives === 0)
+  } else hurtPlayer();
+  return true;
+}
+function hurtPlayer() {
+  if (player.shield > 0 || state !== "play") return;
+  if (plates || (perks.armor && !armorTime)) {
+    if (plates) plates--;
+    else armorTime = 12;
+    player.shield = 1;
+    feedback.play("metal");
+    flashIcon("S", "−1");
+    return;
+  }
+  feedback.play("damage");
+  burst(player.x, player.y);
+  if (--lives === 0)
     screen("lost", "全军覆没", "本次得分 " + score, "再来一局");
   else {
-    const power=player.power;
-    player = tank(72, 200);
-    player.power=Math.max(0,power-1);
-    for (const foe of foes)
-      if (Math.abs(foe.x - 72) < 15 && Math.abs(foe.y - 200) < 15) {
-        foes.splice(foes.indexOf(foe), 1);
-        waiting++;
-        break;
+    const power = player.power;
+    // Prefer the original spawn, but never remove an enemy occupying it.
+    let spawn;
+    for (let y = 200; y >= 8 && !spawn; y -= 16) {
+      for (const x of [
+        72, 136, 56, 152, 40, 168, 24, 184, 8, 200, 88, 120, 104,
+      ]) {
+        if (open(player, x, y)) {
+          spawn = { x, y };
+          break;
+        }
       }
+    }
+    player = tank(spawn?.x ?? player.x, spawn?.y ?? player.y);
+    player.power = Math.max(0, power - 1);
   }
   hud();
   return true;
 }
 function update(dt) {
   clock += dt;
-  baseShield=Math.max(0,baseShield-dt);
+  tickOperations(dt);
+  baseShield = Math.max(0, baseShield - dt);
   sparks = sparks.filter((p) => (p.age += dt) < 0.24);
   if (messageTime > 0 && (messageTime -= dt) <= 0) $("notice").hidden = true;
   if (fortify > 0 && (fortify -= dt) <= 0) walls(false);
   freeze = Math.max(0, freeze - dt);
   if (!freeze) spawnTimer -= dt;
-  if (!freeze && waiting && spawnTimer <= 0 && foes.length < (stage===1 ? 2 : stage<=3 ? 3 : 4)) {
+  if (
+    !freeze &&
+    waiting &&
+    spawnTimer <= 0 &&
+    foes.length < (stage === 1 ? 2 : stage <= 3 ? 3 : 4)
+  ) {
     const lanes = [8, 104, 200],
       first = (waveSize - waiting) % 3;
     const x = lanes
       .map((_, i) => lanes[(first + i) % 3])
       .find((x) => open(null, x, 8));
     if (x !== undefined) {
-      foes.push(tank(x, 8, true, (waveSize - waiting + stage - 1) % 4));
+      const t = tank(x, 8, true, (waveSize - waiting + stage - 1) % 4);
+      if (rule === 0) t.speed = 51;
+      foes.push(t);
+      if (stage % 5 === 0 && waiting === 1 && !boss) spawnBoss(t);
       waiting--;
-      spawnTimer = stage<=3 ? 2.8 : 2 - stage * 0.032;
+      spawnTimer = stage <= 3 ? 2.8 : Math.max(0.8, 2 - stage * 0.032);
     }
   }
   for (const t of [player, ...foes]) {
@@ -647,6 +753,8 @@ function update(dt) {
   if (!freeze) for (const t of foes) enemyMove(t, dt);
   for (const b of shots) {
     if (b.dead) continue;
+    b.prevX = b.x;
+    b.prevY = b.y;
     b.x += b.dx * b.speed * dt;
     b.y += b.dy * b.speed * dt;
     const clash = shots.find(
@@ -664,20 +772,17 @@ function update(dt) {
   }
   shots = shots.filter((b) => !b.dead);
   if (state !== "play") return;
-  if (
-    prize &&
-    Math.abs(player.x - prize.x) < 12 &&
-    Math.abs(player.y - prize.y) < 12
-  ) {
+  if (prize && near(player, prize, 14 + 26 * (perks.magnet || 0))) {
     collect();
   }
   if (!waiting && !foes.length) {
     shots = [];
-    if (!prize) return finishStage();
-    if (!cleanup) cleanup = 6;
+    if (!cleanup) {
+      cleanup = 1.3;
+      if (prize) collect();
+    }
     cleanup -= dt;
-    if (cleanup <= 0) return finishStage();
-    notify("拾取奖励 · " + Math.ceil(cleanup) + " 秒");
+    if (cleanup <= 0) finishStage();
   }
 }
 function rect(x, y, w, h, color) {
@@ -727,34 +832,48 @@ const eagle = [
 function drawTank(t) {
   ctx.save();
   ctx.translate(t.x, t.y);
-  ctx.rotate(t.enemy ? names.indexOf(t.dir)*Math.PI/2 : t.heading+Math.PI/2);
+  ctx.rotate(
+    t.boss && t.tell > 0
+      ? t.aim + Math.PI / 2
+      : t.enemy
+        ? (names.indexOf(t.dir) * Math.PI) / 2
+        : t.heading + Math.PI / 2,
+  );
+  if (t.boss) ctx.scale(1.38, 1.38);
   const color = t.flash
     ? "#fff"
-    : t.enemy && freeze
-      ? "#82e3ff"
-      : t.enemy
-        ? ["#c6c8b8", "#e79776", "#a9c5d9", "#b5b19e"][t.type]
-        : "#ffd060";
+    : t.boss
+      ? "#ff7264"
+      : t.enemy && freeze
+        ? "#82e3ff"
+        : t.enemy
+          ? ["#c6c8b8", "#e79776", "#a9c5d9", "#b5b19e"][t.type]
+          : "#ffd060";
   // One local coordinate system for tracks, hull and fixed barrel.
-  rect(-6.8,-6.8,13.6,13.6,"#101611");
+  rect(-6.8, -6.8, 13.6, 13.6, "#101611");
   for (const x of [-6.5, 4]) {
-    rect(x,-6.4,2.5,12.8,"#323932");
-    for (let i=0;i<6;i++) {
-      rect(x,-6+i*2.1,2.5,1.45,color);
-      rect(x,-6+i*2.1,.5,1.45,"#ffffff70");
+    rect(x, -6.4, 2.5, 12.8, "#323932");
+    for (let i = 0; i < 6; i++) {
+      rect(x, -6 + i * 2.1, 2.5, 1.45, color);
+      rect(x, -6 + i * 2.1, 0.5, 1.45, "#ffffff70");
     }
   }
-  rect(-4,-5.8,8,11.9,color);
-  rect(-4,4,8,2,"#0004");
-  for (const x of [-3, -1, 1]) rect(x,4,1,.8,"#30362f");
-  rect(-3.4,-3.8,6.8,7.1,"#36372a");
-  rect(-2.8,-3.3,5.6,5.6,color);
-  rect(-2.8,-3.3,5.6,.65,"#ffffff8c");
-  rect(-1.4,-1.5,2.8,2.6,"#0006");
-  rect(-1.3,-9,2.6,6.8,"#282c25");
-  rect(-.85,-9,1.7,6.6,color);
-  rect(-1.35,-10,2.7,2,t.enemy?color:"#fff4af");
-  if(!t.enemy && t.cool>.15) rect(-1.8,-13,3.6,3,"#fff1b2");
+  rect(-4, -5.8, 8, 11.9, color);
+  rect(-4, 4, 8, 2, "#0004");
+  for (const x of [-3, -1, 1]) rect(x, 4, 1, 0.8, "#30362f");
+  rect(-3.4, -3.8, 6.8, 7.1, "#36372a");
+  rect(-2.8, -3.3, 5.6, 5.6, color);
+  rect(-2.8, -3.3, 5.6, 0.65, "#ffffff8c");
+  rect(-1.4, -1.5, 2.8, 2.6, "#0006");
+  ctx.translate(0, (t.recoil || 0) * 13);
+  if (!t.enemy && perks.twin) {
+    for (const x of [-2.5, 2.5]) rect(x - 1, -10, 2, 7, color);
+  } else {
+    rect(-1.3, -9, 2.6, 6.8, "#282c25");
+    rect(-0.85, -9, 1.7, 6.6, color);
+    rect(-1.35, -10, 2.7, 2, t.enemy ? color : "#fff4af");
+  }
+  if (!t.enemy && t.recoil > 0.045) rect(-1.8, -13, 3.6, 3, "#fff1b2");
   ctx.restore();
   if (t.shield > 0 && Math.floor(t.shield * 8) % 2) {
     ctx.strokeStyle = "#d9f6ed";
@@ -764,7 +883,10 @@ function drawTank(t) {
 // Keep the map and collision grid at 208 units. Render at display density
 // so diagonal edges are rasterized after rotation, not enlarged from 14px.
 function resizeField() {
-  const side = Math.max(208, Math.min(1664, Math.round(field.clientWidth * devicePixelRatio)));
+  const side = Math.max(
+    208,
+    Math.min(1664, Math.round(field.clientWidth * devicePixelRatio)),
+  );
   if (field.width === side && field.height === side) return;
   field.width = field.height = side;
   ctx.setTransform(side / 208, 0, 0, side / 208, 0, 0);
@@ -773,67 +895,90 @@ resizeField();
 if (window.ResizeObserver) new ResizeObserver(resizeField).observe(field);
 window.addEventListener("resize", resizeField);
 function render() {
-  rect(0, 0, 208, 208, "#171e1b");
+  ctx.save();
+  rect(0, 0, 208, 208, theme[1]);
+  if (effects && shake > 0)
+    ctx.translate(
+      Math.sin(clock * 121) * shake * 6,
+      Math.cos(clock * 93) * shake * 6,
+    );
   // Subtle road markings distinguish the perimeter loop from the crossings.
-  if(outposts[stage-1]){
-    for(const v of [0,192]){
-      rect(v,0,16,208,"#262d28");
-      rect(0,v,208,16,"#262d28");
-      for(let i=20;i<192;i+=12){
-        rect(v+8,i,1,5,"#434940");
-        rect(i,v+8,5,1,"#434940");
+  if (outposts[mapNo - 1]) {
+    for (const v of [0, 192]) {
+      rect(v, 0, 16, 208, theme[2]);
+      rect(0, v, 208, 16, theme[2]);
+      for (let i = 20; i < 192; i += 12) {
+        rect(v + 8, i, 1, 5, theme[3]);
+        rect(i, v + 8, 5, 1, theme[3]);
       }
     }
-    for(let i=16;i<192;i+=16){
-      rect(i,16,1,176,"#202723");
-      rect(16,i,176,1,"#202723");
+    for (let i = 16; i < 192; i += 16) {
+      rect(i, 16, 1, 176, theme[2]);
+      rect(16, i, 176, 1, theme[2]);
     }
   }
   terrain(false);
+  drawSites();
   eagle.forEach((row, y) =>
     [...row].forEach((c, x) => {
       if (c === "1") rect(98 + x, 194 + y, 1, 2, "#d7b673");
     }),
   );
-  if(baseShield>0){
-    ctx.strokeStyle="#84f2de";
-    ctx.strokeRect(94,190,20,17);
+  if (baseShield > 0) {
+    ctx.strokeStyle = "#84f2de";
+    ctx.strokeRect(94, 190, 20, 17);
   }
-  if(state==="play"){
-    const dx=Math.cos(player.heading),dy=Math.sin(player.heading);
-    for(let d=12;d<76;d+=2){
-      const x=player.x+dx*d,y=player.y+dy*d;
-      if("sbE".includes(tile(x,y))) break;
-      if(d%6===0) rect(x-1,y-1,1.5,1.5,"#ffdc79b3");
+  if (state === "play") {
+    const dx = Math.cos(player.heading),
+      dy = Math.sin(player.heading);
+    for (let d = 12; d < 76; d += 2) {
+      const x = player.x + dx * d,
+        y = player.y + dy * d;
+      if ("sbE".includes(tile(x, y))) break;
+      if (d % 6 === 0) rect(x - 1, y - 1, 1.5, 1.5, "#ffdc79b3");
     }
   }
   [player, ...foes].forEach(drawTank);
   for (const b of shots)
-    rect(Math.round(b.x) - 1, Math.round(b.y) - 1, 3, 3, b.owner.enemy ? "#ff8064" : "#fff3ca");
-  ctx.globalAlpha=.6;
+    rect(
+      Math.round(b.x) - 1,
+      Math.round(b.y) - 1,
+      3,
+      3,
+      b.missile ? "#e39aff" : b.owner.enemy ? "#ff8064" : "#fff3ca",
+    );
+  ctx.globalAlpha = 0.6;
   terrain(true);
-  ctx.globalAlpha=1;
-  if (prize) {
-    rect(prize.x - 6, prize.y - 6, 12, 12, "#e8c05b");
-    ctx.font = "bold 10px monospace";
-    ctx.fillStyle = "#29291f";
-    ctx.fillText(prize.kind, prize.x - 4, prize.y + 4);
-  }
+  ctx.globalAlpha = 1;
+  if (prize) badge(ctx, prize.kind, prize.x, prize.y, 15);
   for (const p of sparks) {
     const r = 2 + Math.floor(p.age * 27);
+    if (p.blast || effects) {
+      ctx.beginPath();
+      ctx.arc(
+        p.x,
+        p.y,
+        p.blast ? (p.blast * p.age) / 0.24 : r * 1.36,
+        0,
+        Math.PI * 2,
+      );
+      ctx.strokeStyle = p.blast ? "#ff9542" : "#ffa95caa";
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+    }
     rect(p.x - r, p.y - 2, r * 2, 4, "#e16837");
     rect(p.x - 2, p.y - r, 4, r * 2, "#ffcf6a");
-    if(p.points){
-      ctx.font="bold 8px monospace";
-      ctx.fillStyle="#ffe397";
-      ctx.fillText("+"+p.points,Math.min(186,Math.max(1,p.x-9)),Math.max(9,p.y-r-3));
-    }
   }
+  drawOperations();
+  ctx.restore();
 }
-loadStage();
-screen("ready", "保卫前哨", matchMedia("(any-pointer:coarse)").matches
+const instructions = matchMedia("(any-pointer:coarse)").matches
   ? "左手转向移动 · 右手按住向前开火"
-  : "WASD 转向移动 · 按住空格向前开火", "开始游戏");
+  : "WASD 转向移动 · 按住空格向前开火";
+baseHP = 3;
+deploy();
+loadStage();
+screen("ready", "保卫前哨", instructions, "开始游戏");
 let last = 0,
   carry = 0;
 function frame(now) {

@@ -4,13 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>坦克大战 · 卓的个人空间</title>
-    <link rel="stylesheet" href="style.css?v=drive5" />
+    <link rel="stylesheet" href="style.css?v=ops6" />
   </head>
   <body>
     <main>
       <header>
         <a href="../">← 返回首页</a>
         <div id="feedback">
+          <button id="effects" aria-pressed="true">特效 开</button>
           <button id="sound" aria-pressed="true">声音 开</button>
           <button id="vibration" hidden>震动 开</button>
         </div>
@@ -26,14 +27,29 @@
           ></canvas>
           <div id="overlay">
             <strong id="title">保卫前哨</strong
-            ><span id="hint">左手转向移动，右手按住开火</span
-            ><select id="choose" aria-label="选择已解锁关卡"></select
+            ><span id="hint">左手转向移动，右手按住开火</span>
+            <nav id="modes" aria-label="选择模式">
+              <button data-mode="campaign">战役</button>
+              <button data-mode="endless">无尽</button>
+              <button data-mode="daily">每日挑战</button>
+            </nav>
+            <small id="best"></small>
+            <section id="report" hidden></section>
+            <section id="cards" hidden></section>
+            <section id="build" hidden></section>
+            <select id="choose" aria-label="选择已解锁关卡"></select
             ><button id="action">开始游戏</button>
+            <button id="home" hidden>返回模式选择</button>
           </div>
+          <section id="buffs" aria-label="生效中的道具"></section>
+          <section id="bossbar" hidden>
+            <span></span><meter min="0"></meter>
+          </section>
+          <output id="loot" hidden></output>
           <output id="notice" hidden></output>
         </div>
         <aside>
-          <div><label>关卡</label><b id="stage">01</b></div>
+          <div><label id="stageLabel">关卡</label><b id="stage">01</b></div>
           <div><label>剩余敌军</label><b id="enemies">08</b></div>
           <div><label>生命</label><b id="lives">03</b></div>
           <div><label>基地</label><b id="baseHP">3</b></div>
@@ -47,7 +63,14 @@
         <div id="stick" role="group" aria-label="360度移动摇杆">
           <span class="stick-knob" aria-hidden="true"></span>
         </div>
-        <button type="button" id="fire" class="fire" aria-label="沿车头方向开火，按住连射">开火</button>
+        <button
+          type="button"
+          id="fire"
+          class="fire"
+          aria-label="沿车头方向开火，按住连射"
+        >
+          开火
+        </button>
       </div>
       <details class="touch-help">
         <summary>摇杆设置</summary>
@@ -59,17 +82,27 @@
         /></label>
         <label><input type="checkbox" id="floating" /> 跟随触点</label>
       </details>
-      <p class="touch-help">左手控制车头方向，松手停车。右手按住开火，炮弹沿车头方向发射。</p>
+      <p class="touch-help">
+        左手控制车头方向，松手停车。右手按住开火，炮弹沿车头方向发射。
+      </p>
       <details class="guide">
         <summary>道具与存档</summary>
-        <p>基地可承受三次有效攻击，自己的炮弹不会摧毁基地。★ 提升火力　＋ 增加生命　S 护盾 10 秒</p>
-        <p>T 冻结敌军 7 秒　B 清除场上敌军　W 加固基地 15 秒</p>
-        <p>本浏览器自动保存关卡开始时的生命、得分和火力。重新打开可继续或选择已解锁的关卡。</p>
+        <section id="key"></section>
+        <p>
+          战役每五关一场首领战。每关结束三选一，强化随战役存档保存。从指定关卡重开会重置强化和战役存档。
+        </p>
+        <p>
+          无尽模式在同一地图守住更多波次。每日挑战按本地日期固定战场和规则。两种模式只记录本机最佳成绩，不覆盖战役。
+        </p>
+        <p>
+          靠近红色油桶时小心连爆。沙地减速，箭头加速。停在绿十字上修复护甲，黄色闪电提供速射。木桥可以打断，草丛能掩护你。
+        </p>
       </details>
       <footer>方向键 / WASD 移动　·　按住空格或鼠标左键连射　·　P 暂停</footer>
     </main>
-    <script src="levels.js?v=drive5"></script>
-    <script src="feedback.js?v=drive5"></script>
-    <script src="game.js?v=drive5"></script>
+    <script src="levels.js?v=ops6"></script>
+    <script src="feedback.js?v=ops6"></script>
+    <script src="operations.js?v=ops6"></script>
+    <script src="game.js?v=ops6"></script>
   </body>
 </html>

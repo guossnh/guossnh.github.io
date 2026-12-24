@@ -1,4 +1,4 @@
-const CACHE = 'zhuo-space-v10';
+const CACHE = 'zhuo-space-v11';
 const pages = [
   '/', '/junqi/', '/tiaoqi/', '/saolei/', '/wuziqi/', '/sudoku/', '/tank-game/',
   '/rhythm/', '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'
@@ -18,7 +18,7 @@ const resources = new Set([
   ...files('junqi', 'engine.js game.js session.js sound.js style.css'),
   ...files('junqi/audio', 'blasted-sfx.mp3 bomb-sfx.mp3 defeat-sfx.mp3 defused-sfx.mp3 draw-sfx.mp3 victory-sfx.mp3'),
   ...files('tiaoqi', 'engine.js game.js grain.svg style.css'),
-  ...files('tank-game', 'feedback.js game.js levels.js style.css'),
+  ...files('tank-game', 'feedback.js game.js levels.js operations.js style.css'),
   ...files('number-game', 'game.js style.css'),
   ...files('hanzi-game', 'audio-manifest.js game.js style.css voice-lines.js words.js'),
   ...files('child-app', 'script.js style.css'),
