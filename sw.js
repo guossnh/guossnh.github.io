@@ -1,4 +1,4 @@
-const CACHE = 'zhuo-space-v11';
+const CACHE = 'zhuo-space-v12';
 const pages = [
   '/', '/junqi/', '/tiaoqi/', '/saolei/', '/wuziqi/', '/sudoku/', '/tank-game/',
   '/rhythm/', '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'
@@ -10,7 +10,7 @@ function files(folder, names) {
 
 // Keep large voice libraries, downloads and user scripts out of the installation.
 const resources = new Set([
-  ...pages, '/pwa.js', '/manifest.webmanifest',
+  ...pages, '/navigation.js', '/pwa.js', '/manifest.webmanifest',
   ...files('rhythm', 'style.css app.js scene.js'),
   ...files('icons', 'zhuo-180.png zhuo-192.png zhuo-512.png'),
   ...files('arcade', 'home.css suite.css style.css app.js five-ui.js five.js mine-ui.js mines.js puzzle.js sdk-ui.js'),
@@ -49,6 +49,11 @@ self.addEventListener('fetch', event => {
   const path = url.pathname.replace(/\/index\.html$/, '/');
   if (!resources.has(path)) return;
 
+  // The navigation helper ships with this version of the app shell.
+  if (path === '/navigation.js') {
+    event.respondWith(caches.match(path, {cacheName: CACHE}).then(hit => hit || fetch(request)));
+    return;
+  }
   const network = fetch(request);
   event.waitUntil(network.then(async response => {
     if (response.status === 200 && !response.redirected) {
@@ -57,8 +62,20 @@ self.addEventListener('fetch', event => {
       await cache.put(path, copy);
     }
   }).catch(() => {}));
-  event.respondWith(network.catch(async () => {
-    const cached = await caches.match(path, {cacheName: CACHE});
-    return cached || Response.error();
-  }));
+  // A stalled connection should not block an installed game. The original
+  // request still refreshes the cache for the next visit.
+  event.respondWith((async () => {
+    let timer;
+    try {
+      const first = await Promise.race([
+        network.catch(() => null),
+        new Promise(resolve => { timer = setTimeout(() => resolve(null), 1500); })
+      ]);
+      if (first && first.status < 500) return first;
+      const cached = await caches.match(path, {cacheName: CACHE});
+      return cached || first || await network;
+    } finally {
+      clearTimeout(timer);
+    }
+  })());
 });
