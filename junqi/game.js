@@ -264,7 +264,7 @@ sessions.challenges.forEach(({name},i) => {
   const btn = document.createElement('button');
   btn.textContent = name;
   btn.onclick = () => {
-    if (data.practice && !data.practice.winner && data.practice.steps && !confirm('结束当前残局，开始新挑战？')) return;
+    if (data.practice && !data.practice.winner && data.practice.moves.length && !confirm('结束当前残局，开始新挑战？')) return;
     el('puzzles').close();
     data.practice = sessions.create(record.level,i);
     save();

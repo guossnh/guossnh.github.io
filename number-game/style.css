@@ -27,7 +27,14 @@ h1{margin:2svh 0 1svh;font-size:clamp(23px,min(6.6vw,4.4svh),42px)}
 #tree b:last-of-type{background:#ffa495;bottom:4%;right:6%}
 #tree b.blank{border:dashed 1cqw;background:white;color:var(--blue);box-shadow:0 0 0 1.6cqw #4865ed16}
 #tree b.solved{animation:pop .5s}
-#message{height:clamp(48px,8svh,82px);display:grid;place-items:center;text-align:center;font-size:clamp(17px,2.6svh,25px);color:#495b78}
+#dots{display:flex;align-items:center;justify-content:center;gap:14px;min-height:24px;margin-top:4px;flex-wrap:wrap;max-width:92vw}
+.dot-group{display:inline-flex;gap:5px;align-items:center}
+.dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink)}
+.dot.a{background:#91d8ff}
+.dot.b{background:#ffa495}
+.dot.t{background:#ffda54}
+.dot-op{font-size:18px;color:#495b78}
+#message{height:clamp(44px,7svh,72px);display:grid;place-items:center;text-align:center;font-size:clamp(17px,2.6svh,25px);color:#495b78}
 #choices{gap:clamp(12px,2vw,28px)}
 #choices button{width:clamp(76px,min(24vw,15svh),140px);height:clamp(66px,11svh,102px);background:white;border:3px solid var(--ink);box-shadow:0 6px var(--ink);border-radius:23px;font:900 clamp(40px,7svh,68px)/1 "Arial Rounded MT Bold",Arial,sans-serif}
 #choices button:hover{background:#fff1aa}

@@ -117,7 +117,7 @@ const Junqi = (() => {
       if (!p?.open || camps.has(at) || p.rank === flag || p.rank === mine) continue;
       for (const unknown of pool) {
         if (unknown.side === p.side) continue;
-        const vulnerable = unknown.rank !== mine && unknown.rank >= p.rank;
+        const vulnerable = unknown.rank !== mine && (p.rank === bomb ? unknown.rank !== flag : unknown.rank >= p.rank);
         if (p.side === side && vulnerable) score -= value(p) * 0.15;
         if (p.side !== side && unknown.rank !== flag && unknown.rank <= p.rank) score -= value(unknown) * 0.05;
         if (p.side !== side && unknown.rank > p.rank && unknown.rank < bomb) score += 0.5;

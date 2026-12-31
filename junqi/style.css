@@ -23,7 +23,7 @@
 
 #notice{box-sizing:content-box;height:3em;display:grid;align-items:center;line-height:1.5;overflow:auto;overflow-wrap:anywhere;margin:0 0 9px;padding:9px 12px;border-radius:var(--radius);background:var(--tint);color:var(--ink);font-size:14px;font-weight:650}
 .cell[data-mark]{box-shadow:0 0 0 3px #28678e}
-.cell[data-mark]::before{content:attr(data-mark);position:absolute;z-index:1;top:-7px;right:-7px;padding:2px 4px;border-radius:4px;background:#205b82;color:white;font:bold 11px/1.2 system-ui}
+.cell[data-mark]::before{content:attr(data-mark);position:absolute;z-index:1;top:-4px;right:-4px;padding:1px 4px;border-radius:4px;background:#205b82;color:white;font:bold 11px/1.2 system-ui}
 .cell[data-mark="起"]{border-style:dashed}
 @media(prefers-reduced-motion:no-preference){
   .cell[data-mark="至"],.cell[data-mark="翻"]{animation:arrival .55s ease-out}

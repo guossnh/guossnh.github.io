@@ -29,6 +29,15 @@ function draw() {
     button.style.left = x/7.2+'%';
     button.style.top = y/8+'%';
     button.onclick = () => select(i);
+    button.onmouseenter = () => {
+      if (options.has(i) && !busy) {
+        const preview = options.get(i);
+        $('trail').innerHTML = `<polyline points="${preview.map(k=>points[k]).join(' ')}" stroke-dasharray="5 7" opacity="0.65"/>`;
+      }
+    };
+    button.onmouseleave = () => {
+      if (options.has(i) && !busy) $('trail').innerHTML = '';
+    };
     $('pieces').append(button);
     buttons.push(button);
   });
@@ -106,7 +115,7 @@ function render() {
     computer?'电脑思考中…':busy?'正在走棋…':'轮到你了';
   $('hint').textContent = won?'10 颗棋子全部入营':computer?'请稍候':busy?'':
     selected<0?'选一颗红棋，向上方蓝营前进':options.size?'点绿色落点，可直接连跳':'这颗棋走不了，换一颗吧';
-  $('undo').disabled = !paths.length && !busy;
+  $('undo').disabled = !!won || (!paths.length && !busy);
   $('sound').setAttribute('aria-pressed',sound);
   [...$('levels').children].forEach((btn,i) => btn.setAttribute('aria-pressed',i===level));
 }
@@ -124,11 +133,17 @@ function select(i) {
 
 const pause = ms => new Promise(resolve => setTimeout(resolve,ms));
 async function move(path) {
+  if (!path || path.length < 2) {
+    busy = false;
+    render();
+    return;
+  }
   const token = generation;
   busy = true;
   clearSelection();
   render();
   const marble = buttons[path[0]];
+  const origLeft = marble.style.left, origTop = marble.style.top;
   marble.style.zIndex = 2;
   const duration = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 220;
   for (let k=1;k<path.length;k++) {
@@ -137,10 +152,14 @@ async function move(path) {
     const anim = marble.animate([frame(x,y,1),frame((x+u)/2,(y+v)/2-10,1.22),frame(u,v,1)],
       {duration,easing:'ease-in-out',fill:'forwards'});
     await anim.finished.catch(()=>{});
-    anim.cancel();
     if (token !== generation) return;
+    marble.style.left = u/7.2+'%';
+    marble.style.top = v/8+'%';
+    anim.cancel();
     chime(580+k*75);
   }
+  marble.style.left = origLeft;
+  marble.style.top = origTop;
   marble.style.zIndex = '';
   boards.push(play(boards.at(-1),path));
   paths.push(path);
@@ -162,10 +181,12 @@ async function resume() {
 }
 function rewind(length) {
   generation++;
-  for (const button of buttons) {
+  buttons.forEach((button, i) => {
     button.getAnimations().forEach(a=>a.cancel());
+    button.style.left = points[i][0]/7.2+'%';
+    button.style.top = points[i][1]/8+'%';
     button.style.zIndex = '';
-  }
+  });
   paths.length = length;
   boards.length = length+1;
   clearSelection();

@@ -22,11 +22,15 @@ let freeze,
   cleanup,
   messageTime,
   checkpoint,
-  unlocked = 1;
+  unlocked = 1,
+  bestScore = 0;
 const choose = $("choose");
 const storageKey = "outpost-v1";
 try {
   const save = JSON.parse(localStorage.getItem(storageKey));
+  if (Number.isSafeInteger(save?.bestScore) && save.bestScore > 0) {
+    bestScore = save.bestScore;
+  }
   if (
     Number.isInteger(save?.unlocked) &&
     save.unlocked >= 1 &&
@@ -49,8 +53,9 @@ try {
   }
 } catch {}
 function saveProgress() {
+  if (score > bestScore) bestScore = score;
   try {
-    localStorage.setItem(storageKey, JSON.stringify({ unlocked, checkpoint }));
+    localStorage.setItem(storageKey, JSON.stringify({ unlocked, checkpoint, bestScore }));
   } catch {}
 }
 function menu() {
@@ -74,6 +79,7 @@ function hud() {
     ["enemies", waiting + foes.length, 2],
   ])
     $(id).textContent = String(v).padStart(n, "0");
+  if ($("power") && player) $("power").textContent = "★".repeat(player.power) || "0";
 }
 function screen(mode, title = "", hint = "", action = "") {
   state = mode;
@@ -452,26 +458,40 @@ function collect() {
       walls(true);
       label = "基地加固 15 秒";
       break;
-    case "B":
+    case "B": {
+      let dropPos = null;
+      const beforeRem = waiting + foes.length;
       for (const t of foes) {
         burst(t.x, t.y);
         score += (t.type + 1) * 100;
+        dropPos = { x: t.x, y: t.y };
       }
       foes = [];
       shots = shots.filter((b) => !b.owner.enemy);
+      const afterRem = waiting;
+      if (dropPos && Math.floor((beforeRem - 1) / 4) > Math.floor((afterRem - 1) / 4)) {
+        const choices = afterRem ? bonuses : ["★", "+"];
+        prize = {
+          x: dropPos.x,
+          y: dropPos.y,
+          kind: choices[Math.floor(Math.random() * choices.length)],
+        };
+      }
       label = "清除场上敌军";
       break;
+    }
   }
-  prize = null;
+  if (prize?.kind && label !== "清除场上敌军") prize = null;
   score += 500;
   feedback.play("pickup");
   hud();
   notify(label);
 }
 function finishStage() {
+  if (score > bestScore) bestScore = score;
   if (stage === plans.length) {
     checkpoint = null;
-    screen("won", "作战胜利", "全部完成 · 得分 " + score, "重新挑战");
+    screen("won", "作战胜利", "全部完成 · 得分 " + score + " · 最高 " + bestScore, "重新挑战");
   } else {
     unlocked = Math.max(unlocked, stage + 1);
     checkpoint = { stage: stage + 1, lives, score, power: player.power };
@@ -488,7 +508,8 @@ function hit(b) {
   const cell = tile(b.x, b.y);
   if (cell === "E") {
     burst(104, 200);
-    screen("lost", "基地失守", "本次得分 " + score, "再来一局");
+    saveProgress();
+    screen("lost", "基地失守", "本次得分 " + score + (bestScore ? " · 最高 " + bestScore : ""), "再来一局");
     return true;
   }
   if (cell === "s" || cell === "b") {
@@ -508,8 +529,7 @@ function hit(b) {
         if (grid[row]?.[col] === cell) grid[row][col] = ".";
       }
     }
-    if (!b.owner.enemy && b.x >= 0 && b.y >= 0 && b.x < 208 && b.y < 208)
-      feedback.play(cell === "b" ? "brick" : "metal");
+    if (!b.owner.enemy) feedback.play(cell === "b" ? "brick" : "metal");
     sparks.push({ x: b.x, y: b.y, age: 0.13 });
     return true;
   }
@@ -517,7 +537,11 @@ function hit(b) {
     (t) => Math.abs(t.x - b.x) < 7 && Math.abs(t.y - b.y) < 7,
   );
   if (!t) return false;
-  if (t.shield > 0) return true;
+  if (t.shield > 0) {
+    if (!b.owner.enemy) feedback.play("metal");
+    sparks.push({ x: b.x, y: b.y, age: 0.13 });
+    return true;
+  }
   if (--t.hp > 0) {
     t.flash = 0.12;
     feedback.play("metal");
@@ -537,16 +561,18 @@ function hit(b) {
         kind: choices[Math.floor(Math.random() * choices.length)],
       };
     }
-  } else if (--lives === 0)
-    screen("lost", "全军覆没", "本次得分 " + score, "再来一局");
-  else {
+  } else if (--lives === 0) {
+    saveProgress();
+    screen("lost", "全军覆没", "本次得分 " + score + (bestScore ? " · 最高 " + bestScore : ""), "再来一局");
+  } else {
     player = tank(72, 200);
-    for (const foe of foes)
+    for (let i = foes.length - 1; i >= 0; i--) {
+      const foe = foes[i];
       if (Math.abs(foe.x - 72) < 15 && Math.abs(foe.y - 200) < 15) {
-        foes.splice(foes.indexOf(foe), 1);
+        foes.splice(i, 1);
         waiting++;
-        break;
       }
+    }
   }
   hud();
   return true;
@@ -565,7 +591,15 @@ function update(dt) {
       .map((_, i) => lanes[(first + i) % 3])
       .find((x) => open(null, x, 8));
     if (x !== undefined) {
-      foes.push(tank(x, 8, true, (20 - waiting + stage - 1) % 4));
+      const pool =
+        stage === 1
+          ? [0, 0, 0, 1]
+          : stage === 2
+            ? [0, 0, 1, 2]
+            : stage === 3
+              ? [0, 1, 2, 2]
+              : [0, 1, 2, 3];
+      foes.push(tank(x, 8, true, pool[(20 - waiting + stage - 1) % pool.length]));
       waiting--;
       spawnTimer = 2 - stage * 0.032;
     }
@@ -639,9 +673,22 @@ function terrain(foliage) {
           rect(x + (i ? 6 : 2), y + i * 4, 1, 3, "#61382d");
         }
       } else if (c === "s") {
-        rect(x, y, 8, 8, "#797f78");
-        rect(x, y, 7, 7, "#d4d8c9");
-        rect(x + 2, y + 2, 5, 5, "#a1a8a1");
+        const warn =
+          fortify > 0 &&
+          fortify < 3 &&
+          iy >= 23 &&
+          ix >= 11 &&
+          ix <= 14 &&
+          Math.floor(fortify * 6) % 2 === 0;
+        if (warn) {
+          rect(x, y, 8, 8, "#6e3528");
+          rect(x, y + 1, 8, 2, "#af5840");
+          rect(x, y + 5, 8, 2, "#af5840");
+        } else {
+          rect(x, y, 8, 8, "#797f78");
+          rect(x, y, 7, 7, "#d4d8c9");
+          rect(x + 2, y + 2, 5, 5, "#a1a8a1");
+        }
       } else if (c === "i") {
         rect(x, y, 8, 8, "#87bfc9");
         rect(x + 2, y + 2, 4, 1, "#d1ffff");
@@ -674,7 +721,9 @@ function drawTank(t) {
     : t.enemy && freeze
       ? "#82e3ff"
       : t.enemy
-        ? ["#c6c8b8", "#e79776", "#a9c5d9", "#b5b19e"][t.type]
+        ? t.type === 3
+          ? ["#d98972", "#94a892", "#c9c4a8"][Math.min(2, Math.max(0, t.hp - 1))]
+          : ["#c6c8b8", "#e79776", "#a9c5d9"][t.type]
         : "#ffd060";
   for (const x of [-7, 4]) {
     rect(x, -7, 3, 14, "#53564a");

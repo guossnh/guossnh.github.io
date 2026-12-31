@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>喂小动物学数字</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        :root {
+            --ink: #263238;
+            --muted: #667085;
+            --paper: #fff8e8;
+            --sky: #dff6ff;
+            --leaf: #5ac878;
+            --orange: #ff9f43;
+            --pink: #ff7aa2;
+            --blue: #3a86ff;
+            --card: rgba(255, 255, 255, 0.9);
+        }
+
+        body {
+            min-height: 100vh;
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+            background:
+                radial-gradient(circle at 18% 12%, rgba(255, 222, 89, 0.42), transparent 22%),
+                radial-gradient(circle at 80% 4%, rgba(122, 220, 255, 0.5), transparent 26%),
+                linear-gradient(180deg, #e8f8ff 0%, #fff8e8 56%, #e9ffd9 100%);
+            touch-action: manipulation;
+        }
+
+        .game-shell {
+            width: min(760px, 100%);
+            min-height: 100vh;
+            margin: 0 auto;
+            padding: 12px 14px 18px;
+            display: grid;
+            grid-template-rows: auto auto minmax(0, 1fr) auto;
+            gap: 12px;
+        }
+
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        .home-link,
+        .sound-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 40px;
+            border: 0;
+            border-radius: 999px;
+            padding: 0 14px;
+            color: #226048;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 8px 20px rgba(38, 50, 56, 0.08);
+            font-size: 14px;
+            font-weight: 800;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .score-pill {
+            min-height: 40px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border-radius: 999px;
+            padding: 0 14px;
+            background: rgba(255, 255, 255, 0.78);
+            color: #9a5b00;
+            font-weight: 900;
+            box-shadow: 0 8px 20px rgba(38, 50, 56, 0.08);
+        }
+
+        .prompt-card {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1fr);
+            align-items: center;
+            gap: 14px;
+            border-radius: 24px;
+            padding: 16px;
+            background: var(--card);
+            box-shadow: 0 18px 42px rgba(38, 50, 56, 0.11);
+        }
+
+        .number-bubble {
+            width: 92px;
+            height: 92px;
+            display: grid;
+            place-items: center;
+            border-radius: 28px;
+            color: #ffffff;
+            background: linear-gradient(135deg, var(--orange), #ff6b35);
+            box-shadow: 0 14px 26px rgba(255, 159, 67, 0.28);
+            font-size: 54px;
+            font-weight: 1000;
+            line-height: 1;
+        }
+
+        .prompt-text {
+            display: grid;
+            gap: 4px;
+        }
+
+        .prompt-text h1 {
+            font-size: clamp(24px, 6vw, 38px);
+            line-height: 1.18;
+            letter-spacing: 0;
+        }
+
+        .prompt-text p {
+            color: var(--muted);
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .play-area {
+            display: grid;
+            grid-template-columns: minmax(180px, 0.85fr) minmax(0, 1.15fr);
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .animal-zone,
+        .basket-zone {
+            position: relative;
+            border-radius: 28px;
+            padding: 16px;
+            background: rgba(255, 255, 255, 0.64);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.72), 0 12px 28px rgba(38, 50, 56, 0.08);
+            overflow: hidden;
+        }
+
+        .animal-zone {
+            display: grid;
+            align-items: end;
+            justify-items: center;
+        }
+
+        .animal-card {
+            position: relative;
+            width: min(100%, 230px);
+            aspect-ratio: 1 / 1.08;
+            display: grid;
+            place-items: center;
+        }
+
+        .animal-svg {
+            width: 100%;
+            height: auto;
+            filter: drop-shadow(0 18px 18px rgba(105, 73, 49, 0.12));
+        }
+
+        .animal-card.happy {
+            animation: animalHappy 0.62s ease-out;
+        }
+
+        .animal-card.nudge {
+            animation: animalNudge 0.38s ease-out;
+        }
+
+        .range-group {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: 0 8px 20px rgba(38, 50, 56, 0.08);
+            gap: 2px;
+        }
+
+        .range-btn {
+            min-height: 34px;
+            border: 0;
+            border-radius: 999px;
+            padding: 0 11px;
+            background: transparent;
+            color: var(--muted);
+            font-size: 13px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        .range-btn[aria-pressed="true"] {
+            background: var(--orange);
+            color: #ffffff;
+        }
+
+        .food-tray {
+            position: absolute;
+            left: 50%;
+            bottom: 8px;
+            width: 96%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 3px 4px;
+            min-height: 28px;
+            transform: translateX(-50%);
+            font-size: 22px;
+            line-height: 1.1;
+            filter: drop-shadow(0 3px 4px rgba(38, 50, 56, 0.16));
+        }
+
+        .speech {
+            position: absolute;
+            top: 16px;
+            left: 16px;
+            right: 16px;
+            min-height: 48px;
+            display: grid;
+            place-items: center;
+            border-radius: 18px;
+            padding: 8px 12px;
+            color: #1f4d3a;
+            background: rgba(255, 255, 255, 0.86);
+            font-size: 18px;
+            font-weight: 900;
+            text-align: center;
+        }
+
+        .basket-zone {
+            display: grid;
+            grid-template-rows: auto minmax(0, 1fr);
+            gap: 12px;
+        }
+
+        .basket-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .basket-head h2 {
+            font-size: 20px;
+            letter-spacing: 0;
+        }
+
+        .count-now {
+            min-height: 38px;
+            display: inline-flex;
+            align-items: center;
+            border-radius: 999px;
+            padding: 0 12px;
+            color: #0d6b3f;
+            background: rgba(90, 200, 120, 0.16);
+            font-size: 17px;
+            font-weight: 1000;
+        }
+
+        .foods {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(72px, 1fr));
+            align-content: center;
+            gap: 12px;
+        }
+
+        .food-btn {
+            position: relative;
+            display: grid;
+            place-items: center;
+            aspect-ratio: 1 / 1;
+            min-height: 76px;
+            border: 0;
+            border-radius: 24px;
+            background: #ffffff;
+            box-shadow: 0 12px 22px rgba(38, 50, 56, 0.1);
+            font-size: clamp(38px, 10vw, 58px);
+            cursor: pointer;
+            transition: transform 0.12s ease, box-shadow 0.12s ease;
+        }
+
+        .food-btn:active {
+            transform: scale(0.93);
+            box-shadow: 0 6px 14px rgba(38, 50, 56, 0.12);
+        }
+
+        .food-btn.pop {
+            animation: foodPop 0.3s ease-out;
+        }
+
+        .food-btn.picked {
+            opacity: 0.28;
+            transform: scale(0.86);
+            box-shadow: none;
+            background: rgba(255, 255, 255, 0.5);
+            cursor: default;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 12px;
+            border-radius: 24px;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.72);
+            box-shadow: 0 12px 28px rgba(38, 50, 56, 0.08);
+        }
+
+        .progress {
+            display: grid;
+            gap: 8px;
+        }
+
+        .progress-bar {
+            height: 14px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: rgba(58, 134, 255, 0.14);
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, var(--blue), var(--leaf));
+            transition: width 0.2s ease;
+        }
+
+        .progress-text {
+            color: var(--muted);
+            font-size: 14px;
+            font-weight: 800;
+        }
+
+        .next-btn {
+            min-width: 104px;
+            min-height: 54px;
+            border: 0;
+            border-radius: 18px;
+            color: white;
+            background: linear-gradient(135deg, var(--blue), #2563eb);
+            box-shadow: 0 14px 26px rgba(58, 134, 255, 0.24);
+            font-size: 18px;
+            font-weight: 1000;
+            cursor: pointer;
+        }
+
+        .next-btn:not(:disabled) {
+            animation: nextPulse 1.4s ease-in-out infinite;
+        }
+
+        .next-btn:disabled {
+            color: #99a3ad;
+            background: #e7edf3;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+
+        @keyframes nextPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        .burst {
+            position: fixed;
+            inset: 0;
+            z-index: 20;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        .star {
+            position: absolute;
+            font-size: 26px;
+            animation: starFly 0.88s ease-out forwards;
+        }
+
+        @keyframes foodPop {
+            0% { transform: scale(1); }
+            45% { transform: scale(1.14) rotate(-3deg); }
+            100% { transform: scale(1); }
+        }
+
+        @keyframes animalHappy {
+            0% { transform: translateY(0) scale(1); }
+            32% { transform: translateY(-14px) scale(1.04); }
+            62% { transform: translateY(0) scale(0.98); }
+            100% { transform: translateY(0) scale(1); }
+        }
+
+        @keyframes animalNudge {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            100% { transform: translateX(0); }
+        }
+
+        @keyframes starFly {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.4); }
+            16% { opacity: 1; }
+            100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(1.2) rotate(24deg); }
+        }
+
+        @media (max-width: 680px) {
+            .game-shell {
+                padding: 10px;
+                gap: 10px;
+            }
+
+            .prompt-card {
+                grid-template-columns: 78px minmax(0, 1fr);
+                border-radius: 22px;
+                padding: 12px;
+            }
+
+            .number-bubble {
+                width: 78px;
+                height: 78px;
+                border-radius: 24px;
+                font-size: 46px;
+            }
+
+            .play-area {
+                grid-template-columns: 1fr;
+            }
+
+            .animal-zone {
+                min-height: 210px;
+                padding-top: 56px;
+                padding-bottom: 10px;
+            }
+
+            .animal-card {
+                width: 152px;
+            }
+
+            .foods {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 8px;
+            }
+
+            .food-btn {
+                min-height: 68px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation: none !important;
+                transition: none !important;
+            }
+        }
+
+        @media (max-width: 390px) {
+            .topbar {
+                gap: 8px;
+            }
+
+            .home-link,
+            .sound-btn,
+            .score-pill {
+                min-height: 36px;
+                padding: 0 10px;
+                font-size: 13px;
+            }
+
+            .prompt-text h1 {
+                font-size: 23px;
+            }
+
+            .prompt-text p {
+                font-size: 14px;
+            }
+
+            .foods {
+                gap: 9px;
+            }
+
+            .food-btn {
+                min-height: 74px;
+                border-radius: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-shell">
+        <header class="topbar">
+            <a class="home-link" href="../#learn">首页</a>
+            <div class="range-group" role="group" aria-label="数字范围">
+                <button class="range-btn" type="button" data-max="5" aria-pressed="true">1–5</button>
+                <button class="range-btn" type="button" data-max="9" aria-pressed="false">1–9</button>
+            </div>
+            <div class="score-pill">⭐ <span id="scoreText">0</span></div>
+            <button class="sound-btn" type="button" id="soundBtn">声音开</button>
+        </header>
+
+        <section class="prompt-card" aria-live="polite">
+            <div class="number-bubble" id="targetNumber">3</div>
+            <div class="prompt-text">
+                <h1 id="taskTitle">喂小兔 3 个苹果</h1>
+                <p id="taskHint">点下面的水果，数够就成功</p>
+            </div>
+        </section>
+
+        <main class="play-area">
+            <section class="animal-zone">
+                <div class="speech" id="speechText">我饿啦</div>
+                <div class="animal-card" id="animalCard">
+                    <div id="animalArt" style="width:100%"></div>
+                    <div class="food-tray" id="foodTray"></div>
+                </div>
+            </section>
+
+            <section class="basket-zone">
+                <div class="basket-head">
+                    <h2>水果篮</h2>
+                    <div class="count-now">已选 <span id="currentCount">0</span></div>
+                </div>
+                <div class="foods" id="foodsGrid"></div>
+            </section>
+        </main>
+
+        <footer class="controls">
+            <div class="progress">
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="progress-text" id="progressText">还差 3 个</div>
+            </div>
+            <button class="next-btn" type="button" id="nextBtn" disabled>下一关</button>
+        </footer>
+    </div>
+
+    <div class="burst" id="burstLayer"></div>
+
+    <script>
+        const ANIMAL_SVGS = {
+            '小兔': `<svg class="animal-svg" viewBox="0 0 240 260" role="img" aria-label="小兔">
+                <ellipse cx="120" cy="230" rx="74" ry="14" fill="rgba(88, 64, 45, 0.13)"/>
+                <path d="M77 70 C56 30 58 8 78 7 C98 6 105 42 105 72" fill="#fff5e6" stroke="#d9b48f" stroke-width="4"/>
+                <path d="M163 70 C184 30 182 8 162 7 C142 6 135 42 135 72" fill="#fff5e6" stroke="#d9b48f" stroke-width="4"/>
+                <path d="M84 67 C72 34 73 20 82 20 C94 20 96 48 98 71" fill="#ffc2d1"/>
+                <path d="M156 67 C168 34 167 20 158 20 C146 20 144 48 142 71" fill="#ffc2d1"/>
+                <circle cx="120" cy="130" r="76" fill="#fff5e6" stroke="#d9b48f" stroke-width="4"/>
+                <circle cx="88" cy="122" r="10" fill="#2d2d2d"/>
+                <circle cx="152" cy="122" r="10" fill="#2d2d2d"/>
+                <circle cx="91" cy="118" r="3" fill="#ffffff"/>
+                <circle cx="155" cy="118" r="3" fill="#ffffff"/>
+                <polygon points="112,138 128,138 120,148" fill="#ff7aa2"/>
+                <path d="M120 148 C113 160 102 161 96 154" fill="none" stroke="#8a5a44" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M120 148 C127 160 138 161 144 154" fill="none" stroke="#8a5a44" stroke-width="4.5" stroke-linecap="round"/>
+                <circle cx="68" cy="146" r="12" fill="#ff9bbb" opacity="0.65"/>
+                <circle cx="172" cy="146" r="12" fill="#ff9bbb" opacity="0.65"/>
+            </svg>`,
+            '小熊': `<svg class="animal-svg" viewBox="0 0 240 260" role="img" aria-label="小熊">
+                <ellipse cx="120" cy="230" rx="74" ry="14" fill="rgba(88, 64, 45, 0.13)"/>
+                <circle cx="64" cy="74" r="28" fill="#c68b59"/>
+                <circle cx="176" cy="74" r="28" fill="#c68b59"/>
+                <circle cx="64" cy="74" r="15" fill="#f3d2b3"/>
+                <circle cx="176" cy="74" r="15" fill="#f3d2b3"/>
+                <circle cx="120" cy="132" r="78" fill="#c68b59"/>
+                <ellipse cx="120" cy="150" rx="34" ry="26" fill="#f3d2b3"/>
+                <circle cx="88" cy="120" r="10" fill="#2d2d2d"/>
+                <circle cx="152" cy="120" r="10" fill="#2d2d2d"/>
+                <circle cx="91" cy="116" r="3" fill="#ffffff"/>
+                <circle cx="155" cy="116" r="3" fill="#ffffff"/>
+                <ellipse cx="120" cy="140" rx="14" ry="9" fill="#5c3822"/>
+                <path d="M120 149 C113 160 103 161 98 155" fill="none" stroke="#5c3822" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M120 149 C127 160 137 161 142 155" fill="none" stroke="#5c3822" stroke-width="4.5" stroke-linecap="round"/>
+                <circle cx="70" cy="146" r="11" fill="#ff9bbb" opacity="0.55"/>
+                <circle cx="170" cy="146" r="11" fill="#ff9bbb" opacity="0.55"/>
+            </svg>`,
+            '小猫': `<svg class="animal-svg" viewBox="0 0 240 260" role="img" aria-label="小猫">
+                <ellipse cx="120" cy="230" rx="74" ry="14" fill="rgba(88, 64, 45, 0.13)"/>
+                <polygon points="54,104 64,34 112,72" fill="#f7b267"/>
+                <polygon points="186,104 176,34 128,72" fill="#f7b267"/>
+                <polygon points="65,92 71,50 102,74" fill="#ffd6c4"/>
+                <polygon points="175,92 169,50 138,74" fill="#ffd6c4"/>
+                <circle cx="120" cy="134" r="76" fill="#f7b267"/>
+                <path d="M108 62 L114 82 M120 58 L120 82 M132 62 L126 82" stroke="#d9822b" stroke-width="5" stroke-linecap="round"/>
+                <circle cx="88" cy="126" r="10" fill="#2d2d2d"/>
+                <circle cx="152" cy="126" r="10" fill="#2d2d2d"/>
+                <circle cx="91" cy="122" r="3" fill="#ffffff"/>
+                <circle cx="155" cy="122" r="3" fill="#ffffff"/>
+                <polygon points="113,142 127,142 120,150" fill="#ff7aa2"/>
+                <path d="M120 150 C114 160 104 161 98 155" fill="none" stroke="#7a4b2b" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M120 150 C126 160 136 161 142 155" fill="none" stroke="#7a4b2b" stroke-width="4.5" stroke-linecap="round"/>
+                <path d="M52 138 L78 142 M50 152 L77 150 M188 138 L162 142 M190 152 L163 150" stroke="#7a4b2b" stroke-width="3.5" stroke-linecap="round"/>
+                <circle cx="72" cy="152" r="10" fill="#ff9bbb" opacity="0.6"/>
+                <circle cx="168" cy="152" r="10" fill="#ff9bbb" opacity="0.6"/>
+            </svg>`
+        };
+
+        class FeedGame {
+            constructor() {
+                this.storageKey = 'feed-v1';
+                const saved = this.loadState();
+                this.level = saved.level;
+                this.score = saved.score;
+                this.stars = saved.stars;
+                this.maxTarget = saved.maxTarget;
+                this.soundOn = saved.soundOn;
+                this.currentCount = 0;
+                this.audioContext = null;
+                this.voice = new Audio();
+                this.animals = ['小兔', '小熊', '小猫'];
+                this.foods = [
+                    { name: '苹果', icon: '🍎' },
+                    { name: '香蕉', icon: '🍌' },
+                    { name: '草莓', icon: '🍓' },
+                    { name: '橘子', icon: '🍊' },
+                    { name: '葡萄', icon: '🍇' },
+                    { name: '桃子', icon: '🍑' }
+                ];
+                this.el = {
+                    targetNumber: document.getElementById('targetNumber'),
+                    taskTitle: document.getElementById('taskTitle'),
+                    taskHint: document.getElementById('taskHint'),
+                    speechText: document.getElementById('speechText'),
+                    animalCard: document.getElementById('animalCard'),
+                    animalArt: document.getElementById('animalArt'),
+                    foodTray: document.getElementById('foodTray'),
+                    foodsGrid: document.getElementById('foodsGrid'),
+                    currentCount: document.getElementById('currentCount'),
+                    progressFill: document.getElementById('progressFill'),
+                    progressText: document.getElementById('progressText'),
+                    nextBtn: document.getElementById('nextBtn'),
+                    scoreText: document.getElementById('scoreText'),
+                    soundBtn: document.getElementById('soundBtn'),
+                    rangeBtns: [...document.querySelectorAll('.range-btn')],
+                    burstLayer: document.getElementById('burstLayer')
+                };
+                this.el.scoreText.textContent = this.score;
+                this.el.soundBtn.textContent = this.soundOn ? '声音开' : '声音关';
+                this.syncRangeButtons();
+                this.bindEvents();
+                this.startLevel();
+            }
+
+            loadState() {
+                try {
+                    const raw = JSON.parse(localStorage.getItem(this.storageKey));
+                    if (raw && typeof raw === 'object') {
+                        return {
+                            level: Number.isInteger(raw.level) && raw.level >= 0 ? raw.level : 0,
+                            score: Number.isInteger(raw.score) && raw.score >= 0 ? raw.score : 0,
+                            stars: Number.isInteger(raw.stars) && raw.stars >= 0 ? raw.stars : 0,
+                            maxTarget: raw.maxTarget === 9 ? 9 : 5,
+                            soundOn: raw.soundOn !== false
+                        };
+                    }
+                } catch {}
+                return { level: 0, score: 0, stars: 0, maxTarget: 5, soundOn: true };
+            }
+
+            saveState() {
+                try {
+                    localStorage.setItem(this.storageKey, JSON.stringify({
+                        level: this.level,
+                        score: this.score,
+                        stars: this.stars,
+                        maxTarget: this.maxTarget,
+                        soundOn: this.soundOn
+                    }));
+                } catch {}
+            }
+
+            syncRangeButtons() {
+                this.el.rangeBtns.forEach(btn => {
+                    btn.setAttribute('aria-pressed', String(Number(btn.dataset.max) === this.maxTarget));
+                });
+            }
+
+            bindEvents() {
+                this.el.nextBtn.addEventListener('click', () => {
+                    this.level += 1;
+                    this.saveState();
+                    this.startLevel();
+                });
+                this.el.soundBtn.addEventListener('click', () => {
+                    this.soundOn = !this.soundOn;
+                    this.el.soundBtn.textContent = this.soundOn ? '声音开' : '声音关';
+                    this.saveState();
+                    this.playSound('tap');
+                });
+                this.el.rangeBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const nextMax = Number(btn.dataset.max);
+                        if (nextMax === this.maxTarget) return;
+                        this.maxTarget = nextMax;
+                        this.syncRangeButtons();
+                        this.saveState();
+                        this.startLevel();
+                    });
+                });
+            }
+
+            startLevel() {
+                const target = 1 + (this.level % this.maxTarget);
+                const food = this.foods[this.level % this.foods.length];
+                const animal = this.animals[this.level % this.animals.length];
+                this.target = target;
+                this.food = food;
+                this.animal = animal;
+                this.currentCount = 0;
+                this.el.targetNumber.textContent = target;
+                this.el.taskTitle.textContent = `喂${animal} ${target} 个${food.name}`;
+                this.el.taskHint.textContent = '每个水果点一次，数够就成功';
+                this.el.speechText.textContent = `我想吃 ${target} 个${food.name}`;
+                this.el.animalArt.innerHTML = ANIMAL_SVGS[animal];
+                this.el.nextBtn.disabled = true;
+                this.renderFoods();
+                this.updateProgress();
+            }
+
+            renderFoods() {
+                const total = Math.min(9, Math.max(this.target, this.target + 2));
+                this.el.foodTray.innerHTML = '';
+                this.el.foodsGrid.innerHTML = '';
+                for (let index = 0; index < total; index += 1) {
+                    const button = document.createElement('button');
+                    button.className = 'food-btn';
+                    button.type = 'button';
+                    button.textContent = this.food.icon;
+                    button.setAttribute('aria-label', `${this.food.name} ${index + 1}`);
+                    button.addEventListener('click', () => this.pickFood(button));
+                    this.el.foodsGrid.appendChild(button);
+                }
+            }
+
+            pickFood(button) {
+                if (button.disabled) return;
+                if (this.currentCount >= this.target) {
+                    this.nudge('已经够啦，点下一关');
+                    return;
+                }
+                this.currentCount += 1;
+                button.disabled = true;
+                button.classList.add('picked');
+                this.el.foodTray.append(this.createFoodIcon());
+                this.speakCount(this.currentCount);
+                this.updateProgress();
+
+                if (this.currentCount === this.target) {
+                    this.finishLevel();
+                }
+            }
+
+            speakCount(num) {
+                if (!this.soundOn) return;
+                try {
+                    this.voice.pause();
+                    this.voice.src = `../child-app/audio/${num}.mp3`;
+                    this.voice.play().catch(() => this.playSound('tap'));
+                } catch {
+                    this.playSound('tap');
+                }
+            }
+
+            createFoodIcon() {
+                const span = document.createElement('span');
+                span.textContent = this.food.icon;
+                return span;
+            }
+
+            updateProgress() {
+                const percent = Math.min(100, (this.currentCount / this.target) * 100);
+                const left = Math.max(0, this.target - this.currentCount);
+                this.el.currentCount.textContent = this.currentCount;
+                this.el.progressFill.style.width = `${percent}%`;
+                this.el.progressText.textContent = left === 0 ? '数对啦' : `还差 ${left} 个`;
+            }
+
+            finishLevel() {
+                this.score += 1;
+                if (this.score % 3 === 0) this.stars += 1;
+                this.saveState();
+                this.el.scoreText.textContent = this.score;
+                this.el.taskHint.textContent = '太棒了，点右下角进入下一关';
+                this.el.speechText.textContent = '吃饱啦，真棒！';
+                this.el.nextBtn.disabled = false;
+                this.el.animalCard.classList.remove('happy');
+                void this.el.animalCard.offsetWidth;
+                this.el.animalCard.classList.add('happy');
+                setTimeout(() => this.playSound('success'), 260);
+                this.throwStars();
+            }
+
+            nudge(message) {
+                this.el.speechText.textContent = message;
+                this.el.animalCard.classList.remove('nudge');
+                void this.el.animalCard.offsetWidth;
+                this.el.animalCard.classList.add('nudge');
+                this.playSound('nudge');
+            }
+
+            throwStars() {
+                const rect = this.el.animalCard.getBoundingClientRect();
+                const centerX = rect.left + rect.width / 2;
+                const centerY = rect.top + rect.height / 2;
+                for (let index = 0; index < 14; index += 1) {
+                    const star = document.createElement('span');
+                    const angle = (Math.PI * 2 * index) / 14;
+                    const distance = 90 + Math.random() * 70;
+                    star.className = 'star';
+                    star.textContent = index % 2 ? '⭐' : '✨';
+                    star.style.left = `${centerX}px`;
+                    star.style.top = `${centerY}px`;
+                    star.style.setProperty('--dx', `${Math.cos(angle) * distance}px`);
+                    star.style.setProperty('--dy', `${Math.sin(angle) * distance}px`);
+                    this.el.burstLayer.appendChild(star);
+                    setTimeout(() => star.remove(), 920);
+                }
+            }
+
+            playTone(type) {
+                const now = this.audioContext.currentTime;
+                const oscillator = this.audioContext.createOscillator();
+                const gain = this.audioContext.createGain();
+                oscillator.connect(gain);
+                gain.connect(this.audioContext.destination);
+                oscillator.type = 'sine';
+
+                if (type === 'success') {
+                    oscillator.frequency.setValueAtTime(523.25, now);
+                    oscillator.frequency.setValueAtTime(659.25, now + 0.08);
+                    oscillator.frequency.setValueAtTime(783.99, now + 0.16);
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+                    oscillator.stop(now + 0.38);
+                } else if (type === 'nudge') {
+                    oscillator.frequency.setValueAtTime(260, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(220, now + 0.12);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.18);
+                    oscillator.stop(now + 0.2);
+                } else {
+                    oscillator.frequency.setValueAtTime(600, now);
+                    oscillator.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+                    oscillator.stop(now + 0.16);
+                }
+                oscillator.start(now);
+            }
+
+            playSound(type) {
+                if (!this.soundOn) return;
+                try {
+                    if (!this.audioContext) {
+                        this.audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    }
+                    if (this.audioContext.state === 'suspended') {
+                        this.audioContext.resume().then(() => this.playTone(type)).catch(() => {});
+                    } else {
+                        this.playTone(type);
+                    }
+                } catch (error) {
+                    console.warn('音效播放失败', error);
+                }
+            }
+        }
+
+        new FeedGame();
+    </script>
+</body>
+</html>

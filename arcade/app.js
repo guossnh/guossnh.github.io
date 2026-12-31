@@ -177,7 +177,8 @@ function unlock(){
 }
 document.addEventListener('pointerdown',unlock);
 document.addEventListener('keydown',e=>{
-  if(dialog.open||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(dialog.open||e.altKey)return;
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()!=='z')return;
   unlock();
   game.key?.(s,ui,e);
 });

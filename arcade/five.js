@@ -36,7 +36,10 @@ function pressure(board,i,p){
       }
       if(stones===5) return 1e7;
       if(stones===4) ends.add(hole);
-      if(stones===3) triple++;
+      if(stones===3){
+        const before=offset(i,x,y,start-1), after=offset(i,x,y,start+5);
+        if((before>=0&&board[before]===0)||(after>=0&&board[after]===0)) triple++;
+      }
       best=Math.max(best,stones);
     }
     fours+=ends.size;
@@ -48,7 +51,7 @@ function pressure(board,i,p){
 function rank(board,p){
   const moves=[];
   board.forEach((stone,i)=>{
-    if(stone || !dirs.some(([x,y])=>board[offset(i,x,y,1)]||board[offset(i,x,y,-1)])) return;
+    if(stone || !dirs.some(([x,y])=>board[offset(i,x,y,1)]||board[offset(i,x,y,-1)]||board[offset(i,x,y,2)]||board[offset(i,x,y,-2)])) return;
     const attack=pressure(board,i,p), defend=pressure(board,i,3-p);
     const center=14-Math.abs(i%N-7)-Math.abs(Math.floor(i/N)-7);
     moves.push({i,attack,defend,score:attack+.93*defend+center*.6});
@@ -70,6 +73,7 @@ export function bot(board,p,level){
     board[m.i]=p;
     let worst=Infinity;
     for(const reply of rank(board,3-p).slice(0,5)){
+      if(reply.attack>=1e7){worst=-1e7;break}
       board[reply.i]=3-p;
       const follow=rank(board,p)[0];
       const value=m.attack*.62+m.defend*.25-reply.attack+.6*(follow?.attack||0);

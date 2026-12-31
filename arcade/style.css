@@ -18,13 +18,16 @@ main{display:grid;max-width:1100px;min-height:calc(100svh - 82px);margin:auto;pa
 .mine #board button{background:linear-gradient(145deg,#fbfcdf,#dce7bd);box-shadow:inset 0 2px #fffde8,inset 0 -3px #a2ba85,0 1px #627a51;border-radius:14%;color:#284e92}
 .mine #board .open{background:#e0e5d7;box-shadow:inset 0 1px 2px #23362222;border-radius:8%}
 .mine #board .v2{color:#22703f}
-.mine #board .v3,.mine #board .v5{color:#bb3a24}
-.mine #board .v4,.mine #board .v7{color:#643d8c}
-.mine #board .v6,.mine #board .v8{color:#007779}
+.mine #board .v3{color:#bb3a24}
+.mine #board .v4{color:#643d8c}
+.mine #board .v5{color:#8b2016}
+.mine #board .v6{color:#007779}
+.mine #board .v7{color:#2c2f36}
+.mine #board .v8{color:#6a737d}
 .mine #board .blast{background:#ff9179}
 .marked:before,.bomb:before{content:'';position:absolute;inset:10%;background:center/contain no-repeat url(flag.svg)}
 .bomb:before{background-image:url(mine.svg)}
-.wrong:after{content:'×';color:#b00;position:absolute;inset:0;font-size:1.5em}
+.wrong:after{content:'×';color:#b00;position:absolute;inset:0;display:grid;place-items:center;font-size:1.4em;line-height:1}
 .flagcount:before,#flag:before,#dig:before{content:'';width:23px;height:23px;display:inline-block;vertical-align:middle;background:center/contain no-repeat url(flag.svg);margin-right:5px}
 #dig:before{background-image:url(mine.svg)}
 #dig[aria-pressed=true]:before{filter:brightness(0) invert(1)}

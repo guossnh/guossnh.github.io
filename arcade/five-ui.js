@@ -7,7 +7,9 @@ function place(s,u,i){
   s.board[i]=1+s.moves.length%2;
   s.moves.push(i);
   s.path=line(s.board,i);
-  u.update(s.path?(human?'win':'loss'):s.moves.length===225?'draw':null,human?370:530);
+  const end=s.path?(human?'win':'loss'):s.moves.length===225?'draw':null;
+  if(!human&&!turns(s)&&!end){u.tone(530);u.render()}
+  else u.update(end,human?370:530);
   reply(s,u);
 }
 function reply(s,u){

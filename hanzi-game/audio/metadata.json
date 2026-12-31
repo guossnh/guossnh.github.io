@@ -1,7 +1,18 @@
 {
-  "provider": "Microsoft Edge online neural TTS",
-  "voice": "zh-CN-XiaoxiaoNeural",
-  "rate": "-8%",
-  "generator": "edge-tts 7.2.8",
-  "clips": 101
+  "clips": 305,
+  "sources": [
+    {
+      "provider": "Microsoft Edge online neural TTS",
+      "voice": "zh-CN-XiaoxiaoNeural",
+      "rate": "-8%",
+      "generator": "edge-tts 7.2.8",
+      "clips": 101
+    },
+    {
+      "provider": "macOS say",
+      "voice": "Tingting",
+      "rate": 175,
+      "clips": 204
+    }
+  ]
 }

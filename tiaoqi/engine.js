@@ -84,11 +84,13 @@ const Checkers = (() => {
       for (const prev of past.slice(-12)) {
         if (next.every((p,i) => p !== side || prev[i] === side)) move.score -= 5;
       }
-      move.score += Math.random()*[3.8,.65,.24][level];
+      move.score += Math.random()*[1.8,.65,.24][level];
       if (level === 2) {
-        const replies = candidates(next,-side);
-        const threat = Math.max(0,...replies.map(r => r.score));
-        const follow = Math.max(0,...candidates(next,side).map(r => r.score));
+        const replies = candidates(next,-side).sort((a,b) => b.score-a.score);
+        const bestReply = replies[0];
+        const threat = bestReply ? bestReply.score : 0;
+        const afterReply = bestReply ? play(next,bestReply.path) : next;
+        const follow = Math.max(0,...candidates(afterReply,side).map(r => r.score));
         move.score += .32*follow - .48*threat;
       }
     }

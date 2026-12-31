@@ -14,7 +14,8 @@ function fill(s,u,v){
   else {
     s.a[i]=v;
     s.notes[i]=0;
-    if(v&&v===s.answer[i])s.notes.forEach((bits,j)=>{
+    const conflict=v&&s.a.some((x,j)=>j!==i&&x===v&&peer(i,j,s.n));
+    if(v&&!conflict)s.notes.forEach((bits,j)=>{
       if(peer(i,j,s.n))s.notes[j]=bits&~(1<<v);
     });
   }
@@ -23,16 +24,22 @@ function fill(s,u,v){
   if(!done&&v&&!s.pencil&&s.a[i]===s.answer[i]){
     const complete=indices=>indices.every(j=>s.a[j]===s.answer[j]);
     const cells=s.a.map((_,j)=>j);
-    const group=[cells.filter(j=>j%s.n===i%s.n),cells.filter(j=>Math.floor(j/s.n)===Math.floor(i/s.n)),
-      cells.filter(j=>Math.floor(j%s.n/3)===Math.floor(i%s.n/3)&&Math.floor(j/(s.n*s.n/3))===Math.floor(i/(s.n*s.n/3)))].find(complete);
-    if(group&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
-      group.forEach((j,k)=>u.$('board').children[j].animate([{background:'#ffe19c'},{background:'transparent'}],{duration:470,delay:45*k}));
+    const groups=[cells.filter(j=>j%s.n===i%s.n),cells.filter(j=>Math.floor(j/s.n)===Math.floor(i/s.n)),
+      cells.filter(j=>Math.floor(j%s.n/3)===Math.floor(i%s.n/3)&&Math.floor(j/(s.n*s.n/3))===Math.floor(i/(s.n*s.n/3)))].filter(complete);
+    if(groups.length&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+      const flashed=new Set();
+      for(const group of groups)group.forEach((j,k)=>{
+        if(flashed.has(j))return;
+        flashed.add(j);
+        u.$('board').children[j].animate([{background:'#ffe19c'},{background:'transparent'}],{duration:470,delay:45*k});
+      });
+    }
   }
   u.update(done?'win':null,v?400+v*38:320);
 }
 function hint(s,u){
+  const prevSel=s.sel, hadHelp=!!s.help;
   const bad=s.a.findIndex((x,i)=>x&&x!==s.answer[i]);
-  s.hints++;
   s.pencil=false;
   if(bad!==-1){
     s.sel=bad;
@@ -60,6 +67,7 @@ function hint(s,u){
     }
     s.sel=i;
   }
+  if(!hadHelp||s.sel!==prevSel)s.hints++;
   u.update(null,760);
 }
 function undo(s,u){
@@ -84,9 +92,12 @@ export default {
   key(s,u,e){
     if(s.end)return;
     const k=e.key;
+    if((e.ctrlKey||e.metaKey)&&k.toLowerCase()==='z'){e.preventDefault();undo(s,u);return}
+    if(e.ctrlKey||e.metaKey||e.altKey)return;
     if(/^[1-9]$/.test(k)&&+k<=s.n)fill(s,u,+k);
     else if(k==='Backspace'||k==='Delete')fill(s,u,0);
     else if(k.toLowerCase()==='n')pencil(s,u);
+    else if(k.toLowerCase()==='h')hint(s,u);
     else if(k.startsWith('Arrow')){
       e.preventDefault();
       const step={ArrowLeft:-1,ArrowRight:1,ArrowUp:-s.n,ArrowDown:s.n}[k];
