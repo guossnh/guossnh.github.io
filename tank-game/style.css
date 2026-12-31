@@ -577,9 +577,26 @@ summary {
   white-space: pre-line;
 }
 #build {
-  font-size: 13px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
   max-width: 95%;
   color: #a7dbc1;
+}
+#build span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: #1a241d;
+  border: 1px solid #4d5f50;
+}
+#build canvas {
+  width: 18px;
+  background: none;
 }
 #cards {
   display: grid;

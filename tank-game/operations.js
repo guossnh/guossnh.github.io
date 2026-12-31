@@ -162,20 +162,36 @@ function showMode() {
         " · 最高 " +
         (records.day === today ? records.daily : 0)
       : mode === "endless"
-        ? "同一地图逐波防守 · 最远 " +
+        ? "每 5 波切换主题战场 · 最远 " +
           (records.wave || 0) +
           " 波 · 最高 " +
           (records.endless || 0)
-        : "每关三选一 · 每五关首领战 · 已解锁 " + unlocked + "/" + plans.length;
+        : "每关三选一 · 每五关首领战 · 已解锁 " +
+          unlocked +
+          "/" +
+          plans.length +
+          (records.campaign ? " · 最高 " + records.campaign : "");
   if (state === "paused") {
-    const list = Object.keys(perks)
-      .filter((k) => perks[k] && upgrades[k])
-      .map((k) => upgrades[k][0]);
-    $("build").textContent =
-      "火力 " + player.power + " 级 · " + (list.join(" / ") || "暂无强化");
+    const buildEl = $("build");
+    buildEl.replaceChildren();
+    const powerChip = document.createElement("span");
+    powerChip.append(icon("★"), "火力 " + player.power + " 级");
+    buildEl.append(powerChip);
+    const activePerks = Object.keys(perks).filter(
+      (k) => perks[k] && upgrades[k],
+    );
+    for (const k of activePerks) {
+      const chip = document.createElement("span");
+      const [name, , symbol] = upgrades[k];
+      chip.append(icon(symbol), name + (perks[k] > 1 ? " ×" + perks[k] : ""));
+      buildEl.append(chip);
+    }
   }
 }
 function saveBest() {
+  if (mode === "campaign") {
+    records.campaign = Math.max(score, records.campaign || 0);
+  }
   if (mode === "daily") {
     records.daily = Math.max(
       score,
@@ -305,7 +321,11 @@ function prepareWave() {
   seed = day || dateNumber();
   rule = mode === "daily" ? dailyConfig(seed).rule : -1;
   mapNo =
-    mode === "daily" ? dailyConfig(seed).map : mode === "endless" ? 1 : stage;
+    mode === "daily"
+      ? dailyConfig(seed).map
+      : mode === "endless"
+        ? 1 + ((Math.floor((stage - 1) / 5) * 5) % plans.length)
+        : stage;
   theme = themes[Math.floor((mapNo - 1) / 5) % themes.length];
   grid = makeField(mapNo);
   stats = { kills: 0, hits: 0, fired: 0, best: 0, combo: 0 };

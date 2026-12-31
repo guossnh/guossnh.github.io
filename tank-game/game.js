@@ -17,7 +17,7 @@ let grid,
   spawnTimer,
   state,
   clock = 0;
-let baseHP, baseShield, waveSize;
+let baseHP, baseShield, baseFlash = 0, waveSize;
 let freeze,
   fortify,
   cleanup,
@@ -131,6 +131,7 @@ function loadStage() {
   prize = null;
   prepareWave();
   baseShield = 0;
+  baseFlash = 0;
   waveSize = mode === "daily" ? 14 : Math.min(20, 6 + stage * 2);
   waiting = waveSize;
   spawnTimer = 0.3;
@@ -195,6 +196,11 @@ window.addEventListener("keydown", (e) => {
   if (e.code === "KeyP" && !e.repeat) {
     if (state === "paused") action();
     else pause();
+  }
+  if (state === "clear" && !e.repeat && ["Digit1", "Digit2", "Digit3"].includes(e.code)) {
+    const idx = Number(e.code.slice(-1)) - 1;
+    $("cards").children[idx]?.click();
+    return;
   }
   if (state !== "play" || !keys[e.code]) return;
   e.preventDefault();
@@ -314,9 +320,30 @@ for (const control of [stick, fire]) {
     });
   }
 }
+let mouseAim = null;
+function updateMouseAim(event) {
+  if (event.pointerType !== "mouse") return;
+  const rect = field.getBoundingClientRect();
+  if (!rect.width || !rect.height) return;
+  mouseAim = {
+    x: ((event.clientX - rect.left) / rect.width) * 208,
+    y: ((event.clientY - rect.top) / rect.height) * 208,
+  };
+}
+field.addEventListener("pointermove", (event) => {
+  if (state !== "play" || event.pointerType !== "mouse") return;
+  updateMouseAim(event);
+});
+field.addEventListener("pointerleave", (event) => {
+  if (event.pointerType === "mouse") mouseAim = null;
+});
 field.addEventListener("pointerdown", (event) => {
   if (state !== "play" || event.button !== 0 || event.pointerType !== "mouse")
     return;
+  updateMouseAim(event);
+  if (mouseAim && player) {
+    player.heading = Math.atan2(mouseAim.y - player.y, mouseAim.x - player.x);
+  }
   field.setPointerCapture(event.pointerId);
   held.set("mouse", "fire");
   shoot(player);
@@ -338,15 +365,19 @@ function driveTank(dt) {
     if (x || y) move = { angle: Math.atan2(y, x), speed: 1 };
   }
   const t = player;
+  if (mouseAim && !drive) {
+    t.heading = Math.atan2(mouseAim.y - t.y, mouseAim.x - t.x);
+  }
+  const moveAngle = move ? move.angle : t.heading;
   if (move) {
-    t.heading = move.angle;
+    if (!mouseAim || drive) t.heading = move.angle;
     t.slide = tile(t.x, t.y) === "i" ? 0.14 : 0;
   } else if (t.slide > 0) t.slide -= dt;
   else return;
   const distance =
     t.speed * dt * (move?.speed ?? 1) * groundSpeed() * (rule === 0 ? 1.25 : 1);
-  const dx = distance * Math.cos(t.heading),
-    dy = distance * Math.sin(t.heading);
+  const dx = distance * Math.cos(moveAngle),
+    dy = distance * Math.sin(moveAngle);
   const oldX = t.x,
     oldY = t.y;
   // Resolve each axis separately so a diagonal input glides along cover.
@@ -618,6 +649,7 @@ function hit(b) {
     if (!b.owner.enemy || baseShield > 0) return true;
     baseHP--;
     baseShield = 2.5;
+    baseFlash = 0.7;
     hud();
     burst(104, 200);
     if (baseHP > 0) {
@@ -628,7 +660,8 @@ function hit(b) {
     return true;
   }
   if (cell === "s" || cell === "b") {
-    if (cell === "s" && b.bounce && b.owner.power < 3) {
+    const outOfBounds = b.x < 0 || b.x >= 208 || b.y < 0 || b.y >= 208;
+    if (cell === "s" && b.bounce && (outOfBounds || b.owner.power < 3)) {
       const crossX = tile(b.x, b.prevY) === "s";
       const crossY = tile(b.prevX, b.y) === "s";
       if (crossX || !crossY) b.dx *= -1;
@@ -661,9 +694,10 @@ function hit(b) {
     sparks.push({ x: b.x, y: b.y, age: 0.13 });
     return true;
   }
-  const t = (b.owner.enemy ? [player] : foes).find(
-    (t) => Math.abs(t.x - b.x) < 7 && Math.abs(t.y - b.y) < 7,
-  );
+  const t = (b.owner.enemy ? [player] : foes).find((t) => {
+    const r = t.boss ? 10 : 7;
+    return Math.abs(t.x - b.x) < r && Math.abs(t.y - b.y) < r;
+  });
   if (!t) return false;
   if (t.shield > 0) return true;
   if (t.enemy) {
@@ -718,6 +752,7 @@ function update(dt) {
   clock += dt;
   tickOperations(dt);
   baseShield = Math.max(0, baseShield - dt);
+  baseFlash = Math.max(0, baseFlash - dt);
   sparks = sparks.filter((p) => (p.age += dt) < 0.24);
   if (messageTime > 0 && (messageTime -= dt) <= 0) $("notice").hidden = true;
   if (fortify > 0 && (fortify -= dt) <= 0) walls(false);
@@ -735,7 +770,8 @@ function update(dt) {
       .map((_, i) => lanes[(first + i) % 3])
       .find((x) => open(null, x, 8));
     if (x !== undefined) {
-      const t = tank(x, 8, true, (waveSize - waiting + stage - 1) % 4);
+      const pool = stage === 1 ? [0, 0, 1, 2] : stage === 2 ? [0, 1, 1, 2, 3] : [0, 1, 2, 3];
+      const t = tank(x, 8, true, pool[(waveSize - waiting + stage - 1) % pool.length]);
       if (rule === 0) t.speed = 51;
       foes.push(t);
       if (stage % 5 === 0 && waiting === 1 && !boss) spawnBoss(t);
@@ -803,9 +839,22 @@ function terrain(foliage) {
           rect(x + (i ? 6 : 2), y + i * 4, 1, 3, "#61382d");
         }
       } else if (c === "s") {
-        rect(x, y, 8, 8, "#797f78");
-        rect(x, y, 7, 7, "#d4d8c9");
-        rect(x + 2, y + 2, 5, 5, "#a1a8a1");
+        const warn =
+          fortify > 0 &&
+          fortify < 3 &&
+          iy >= 23 &&
+          ix >= 11 &&
+          ix <= 14 &&
+          Math.floor(fortify * 6) % 2 === 0;
+        if (warn) {
+          rect(x, y, 8, 8, "#6e3528");
+          rect(x, y + 1, 8, 2, "#af5840");
+          rect(x, y + 5, 8, 2, "#af5840");
+        } else {
+          rect(x, y, 8, 8, "#797f78");
+          rect(x, y, 7, 7, "#d4d8c9");
+          rect(x + 2, y + 2, 5, 5, "#a1a8a1");
+        }
       } else if (c === "i") {
         rect(x, y, 8, 8, "#87bfc9");
         rect(x + 2, y + 2, 4, 1, "#d1ffff");
@@ -847,7 +896,9 @@ function drawTank(t) {
       : t.enemy && freeze
         ? "#82e3ff"
         : t.enemy
-          ? ["#c6c8b8", "#e79776", "#a9c5d9", "#b5b19e"][t.type]
+          ? t.type === 3
+            ? ["#d6866c", "#95a892", "#c8c2a6"][Math.min(2, Math.max(0, t.hp - 1))]
+            : ["#c6c8b8", "#e79776", "#a9c5d9"][t.type]
           : "#ffd060";
   // One local coordinate system for tracks, hull and fixed barrel.
   rect(-6.8, -6.8, 13.6, 13.6, "#101611");
@@ -970,6 +1021,11 @@ function render() {
     rect(p.x - 2, p.y - r, 4, r * 2, "#ffcf6a");
   }
   drawOperations();
+  if (baseFlash > 0) {
+    ctx.strokeStyle = `rgba(255, 76, 60, ${Math.min(0.85, baseFlash * 1.4)})`;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(2, 2, 204, 204);
+  }
   ctx.restore();
 }
 const instructions = matchMedia("(any-pointer:coarse)").matches
