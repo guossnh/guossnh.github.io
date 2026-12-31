@@ -15,7 +15,7 @@
 <header>
   <a href="../#tools">‹ 返回首页</a>
   <strong>潮汐律动</strong>
-  <button id="sound" aria-pressed="true">♫ 音乐 开</button>
+  <button id="sound" aria-label="切换声音或震动模式">♫ 节拍音乐</button>
 </header>
 <main>
   <section class="scene">
@@ -47,11 +47,16 @@
 <dialog id="settings" aria-labelledby="st">
 <form method="dialog">
 <h2 id="st">调整节奏</h2>
-<p>先试短时间轻提。如果来不及完全放松，请延长休息或停止跟练。</p>
+<p>可直接选预设方案，或按体感微调。若来不及完全放松，请延长休息时间。</p>
+<div class="presets" role="group" aria-label="快捷方案">
+  <button type="button" data-preset="3,6,6"><strong>新手适应</strong><span>3秒提 · 6秒松 ×6</span></button>
+  <button type="button" data-preset="5,5,10"><strong>日常巩固</strong><span>5秒提 · 5秒松 ×10</span></button>
+  <button type="button" data-preset="1,2,10"><strong>快肌轻弹</strong><span>1秒提 · 2秒松 ×10</span></button>
+</div>
 <label>轻提并保持<select id="hold"></select></label>
 <label>完全放松<select id="rest"></select></label>
 <label>重复次数<select id="reps"></select></label>
-<p>每组开始前有 3 秒准备时间。音乐每分钟 120 拍。轻提时间包含缓慢上提和保持，放松时间包含慢慢松开和休息。无需每拍收缩。</p>
+<p>每组开始前有 3 秒准备时间。点击右上角可切换「节拍音乐 / 柔和提示 / 仅震动 / 静音」，闭眼也能跟练。</p>
 <button class="primary" value="save">使用此节奏</button>
 </form>
 </dialog>
@@ -66,7 +71,7 @@
 </dialog>
 <dialog id="history" aria-labelledby="lt">
 <h2 id="lt">最近 7 天</h2>
-<p>只统计完整跟练的组数，按本机日期保存。记录仅留在当前浏览器。</p>
+<p id="streak-note">每日建议 3 组，只统计完整跟练的组数，按本机日期保存在当前浏览器。</p>
 <div id="week"></div>
 <form method="dialog"><button class="primary">返回</button></form>
 </dialog>
