@@ -9,6 +9,7 @@ let grid,
   foes,
   shots,
   sparks,
+  scars = [],
   prize,
   stage = 1,
   score = 0,
@@ -128,6 +129,7 @@ function loadStage() {
   foes = [];
   shots = [];
   sparks = [];
+  scars = [];
   prize = null;
   prepareWave();
   baseShield = 0;
@@ -405,7 +407,10 @@ function driveTank(dt) {
     )
       t[across] += nudge;
   }
-  if (oldX !== t.x || oldY !== t.y) feedback.play("move");
+  if (oldX !== t.x || oldY !== t.y) {
+    t.tread = ((t.tread || 0) + Math.hypot(t.x - oldX, t.y - oldY) * 0.9) % 2.1;
+    feedback.play("move");
+  }
 }
 const controls = stick.parentElement;
 // Shots start on pointerdown. Cancel Safari's follow-up tap gestures only
@@ -470,6 +475,7 @@ function walk(t, dir, dt) {
     else y = t.y;
     if (!open(t, x, y) || (x === t.x && y === t.y)) return false;
   }
+  t.tread = ((t.tread || 0) + Math.hypot(x - t.x, y - t.y) * 0.9) % 2.1;
   t.x = x;
   t.y = y;
   return true;
@@ -492,6 +498,10 @@ function shoot(t) {
 }
 function burst(x, y) {
   sparks.push({ x, y, age: 0 });
+  if (effects) {
+    scars.push({ x, y, r: 4.5 + (scars.length % 3) * 1.2, age: 0, life: 9 });
+    if (scars.length > 28) scars.shift();
+  }
   feedback.play("explosion");
 }
 // Search full-width lanes. A brick can be cleared, water and steel require a detour.
@@ -754,6 +764,7 @@ function update(dt) {
   baseShield = Math.max(0, baseShield - dt);
   baseFlash = Math.max(0, baseFlash - dt);
   sparks = sparks.filter((p) => (p.age += dt) < 0.24);
+  scars = scars.filter((s) => (s.age += dt) < s.life);
   if (messageTime > 0 && (messageTime -= dt) <= 0) $("notice").hidden = true;
   if (fortify > 0 && (fortify -= dt) <= 0) walls(false);
   freeze = Math.max(0, freeze - dt);
@@ -900,29 +911,67 @@ function drawTank(t) {
             ? ["#d6866c", "#95a892", "#c8c2a6"][Math.min(2, Math.max(0, t.hp - 1))]
             : ["#c6c8b8", "#e79776", "#a9c5d9"][t.type]
           : "#ffd060";
-  // One local coordinate system for tracks, hull and fixed barrel.
-  rect(-6.8, -6.8, 13.6, 13.6, "#101611");
-  for (const x of [-6.5, 4]) {
-    rect(x, -6.4, 2.5, 12.8, "#323932");
+  const scout = t.enemy && !t.boss && t.type === 1;
+  const sniper = t.enemy && !t.boss && t.type === 2;
+  const heavy = t.enemy && !t.boss && t.type === 3;
+  const treadShift = t.tread || 0;
+  // Distinct hull silhouettes per enemy class with rolling treads.
+  const tw = scout ? 5.8 : heavy ? 7.2 : 6.8;
+  const tx = scout ? [-5.6, 3.4] : heavy ? [-7.1, 4.3] : [-6.5, 4];
+  const treadW = scout ? 2.2 : heavy ? 2.8 : 2.5;
+  rect(-tw, -6.8, tw * 2, 13.6, "#101611");
+  for (const x of tx) {
+    rect(x, -6.4, treadW, 12.8, "#2a3029");
     for (let i = 0; i < 6; i++) {
-      rect(x, -6 + i * 2.1, 2.5, 1.45, color);
-      rect(x, -6 + i * 2.1, 0.5, 1.45, "#ffffff70");
+      const ty = -6.2 + ((i * 2.1 + treadShift) % 12.6);
+      if (ty < 5.6) {
+        rect(x, ty, treadW, 1.35, color);
+        rect(x, ty, 0.5, 1.35, "#ffffff70");
+      }
     }
   }
-  rect(-4, -5.8, 8, 11.9, color);
-  rect(-4, 4, 8, 2, "#0004");
-  for (const x of [-3, -1, 1]) rect(x, 4, 1, 0.8, "#30362f");
-  rect(-3.4, -3.8, 6.8, 7.1, "#36372a");
-  rect(-2.8, -3.3, 5.6, 5.6, color);
-  rect(-2.8, -3.3, 5.6, 0.65, "#ffffff8c");
-  rect(-1.4, -1.5, 2.8, 2.6, "#0006");
-  ctx.translate(0, (t.recoil || 0) * 13);
-  if (!t.enemy && perks.twin) {
-    for (const x of [-2.5, 2.5]) rect(x - 1, -10, 2, 7, color);
+  const hw = scout ? 3.2 : heavy ? 4.4 : 4;
+  rect(-hw, -5.8, hw * 2, 11.9, color);
+  if (scout) {
+    rect(-1.2, -6.2, 2.4, 12.2, "#fff5d244");
+  }
+  if (heavy) {
+    rect(-hw, -5.9, hw * 2, 1.6, "#ffffff55");
+    for (const rx of [-3.2, 0, 3.2]) rect(rx - 0.5, -5.4, 1, 0.9, "#2d322b");
+    rect(-hw, 4.2, hw * 2, 1.8, "#0005");
   } else {
-    rect(-1.3, -9, 2.6, 6.8, "#282c25");
-    rect(-0.85, -9, 1.7, 6.6, color);
-    rect(-1.35, -10, 2.7, 2, t.enemy ? color : "#fff4af");
+    rect(-hw, 4, hw * 2, 2, "#0004");
+    for (const x of [-2.4, 0, 2.4]) rect(x - 0.4, 4.2, 0.9, 0.8, "#30362f");
+  }
+  const turW = scout ? 2.6 : heavy ? 3.7 : 3.4;
+  rect(-turW, -3.8, turW * 2, 7.1, "#303328");
+  rect(-(turW - 0.6), -3.3, (turW - 0.6) * 2, 5.6, color);
+  rect(-(turW - 0.6), -3.3, (turW - 0.6) * 2, 0.65, "#ffffff8c");
+  if (t.boss) {
+    // Rotating radar / reactor core on top of Boss turret.
+    rect(-1.8, -1.8, 3.6, 3.6, "#2c1717");
+    rect(-1.1, -1.1, 2.2, 2.2, Math.floor(clock * 8) % 2 ? "#ffe88a" : "#ff9b5e");
+  } else {
+    rect(-1.4, -1.5, 2.8, 2.6, "#0006");
+  }
+  ctx.translate(0, (t.recoil || 0) * 13);
+  if (t.boss) {
+    for (const bx of [-2.3, 2.3]) {
+      rect(bx - 1.1, -10.5, 2.2, 7.5, "#282c25");
+      rect(bx - 0.7, -10.5, 1.4, 7.3, color);
+      rect(bx - 1.1, -11.2, 2.2, 1.6, "#ffe199");
+    }
+  } else if (!t.enemy && perks.twin) {
+    for (const x of [-2.5, 2.5]) {
+      rect(x - 1, -10, 2, 7, color);
+      rect(x - 1, -10.5, 2, 1.3, "#fff4af");
+    }
+  } else {
+    const barrelLen = sniper ? 10.8 : heavy ? 8.8 : 9;
+    const barrelW = sniper ? 2.1 : heavy ? 3 : 2.6;
+    rect(-barrelW / 2, -barrelLen, barrelW, barrelLen - 2.2, "#282c25");
+    rect(-(barrelW - 0.9) / 2, -barrelLen, barrelW - 0.9, barrelLen - 2.4, color);
+    rect(-barrelW / 2 - 0.2, -barrelLen - 1, barrelW + 0.4, 1.9, t.enemy ? (sniper ? "#e5f6ff" : color) : "#fff4af");
   }
   if (!t.enemy && t.recoil > 0.045) rect(-1.8, -13, 3.6, 3, "#fff1b2");
   ctx.restore();
@@ -969,10 +1018,22 @@ function render() {
     }
   }
   terrain(false);
+  for (const s of scars) {
+    const alpha = Math.max(0, 1 - s.age / s.life) * 0.42;
+    ctx.fillStyle = `rgba(12, 10, 8, ${alpha})`;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
   drawSites();
+  // Grounded stone plinth under the eagle base.
+  rect(96, 192, 16, 16, "#2c3128");
+  rect(97, 193, 14, 14, "#3b4135");
+  for (const [bx, by] of [[97, 193], [109, 193], [97, 205], [109, 205]])
+    rect(bx, by, 2, 2, "#6a725e");
   eagle.forEach((row, y) =>
     [...row].forEach((c, x) => {
-      if (c === "1") rect(98 + x, 194 + y, 1, 2, "#d7b673");
+      if (c === "1") rect(98 + x, 194 + y, 1, 2, "#e8c67c");
     }),
   );
   if (baseShield > 0) {

@@ -3,7 +3,7 @@
 }
 body {
   margin: 0;
-  background: #151713;
+  background: radial-gradient(circle at 50% 0%, #22271e 0%, #131611 65%);
   color: #e4e1d4;
   font-family: ui-monospace, Menlo, monospace;
 }
@@ -20,37 +20,70 @@ header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid #45483b;
+  border-bottom: 1px solid #3c4236;
   padding-bottom: 12px;
 }
 a {
-  color: #bdbfaf;
+  color: #c5c8b6;
   text-decoration: none;
+}
+a:hover {
+  color: #ffe6a5;
 }
 button {
   font: inherit;
   color: inherit;
-  background: #373b30;
-  border: 1px solid #676b58;
-  border-radius: 3px;
-  padding: 8px 14px;
+  background: linear-gradient(180deg, #3c4235, #2f342a);
+  border: 1px solid #5c6351;
+  border-radius: 7px;
+  padding: 7px 13px;
   cursor: pointer;
+  transition: border-color 0.14s, filter 0.14s, transform 0.1s;
 }
-button:active {
-  background: #686e51;
+button:hover:not(:disabled) {
+  border-color: #9ba385;
+  filter: brightness(1.08);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+  background: #535a44;
 }
 button:disabled {
-  opacity: 0.45;
+  opacity: 0.42;
+  cursor: default;
+}
+#feedback {
+  display: flex;
+  gap: 6px;
+}
+#feedback button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  padding: 6px 10px;
+}
+#feedback button::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #616759;
+}
+#feedback button[aria-pressed="true"]::before {
+  background: #7be8a8;
+  box-shadow: 0 0 6px #7be8a8bb;
 }
 h1 {
-  font-size: clamp(28px, 6vw, 50px);
-  margin: 16px 0;
+  font-size: clamp(28px, 6vw, 48px);
+  margin: 14px 0;
   line-height: 1.1;
-  color: #ebc55c;
+  color: #f0ca63;
   letter-spacing: 0.04em;
+  text-shadow: 0 2px 10px #00000066;
 }
 small {
-  color: #b8baa7;
+  color: #a9ad99;
   font-size: 0.32em;
   letter-spacing: 0.16em;
   white-space: nowrap;
@@ -58,14 +91,24 @@ small {
 .machine {
   display: flex;
   align-items: stretch;
-  background: #626353;
-  padding: clamp(6px, 1.4vw, 14px);
-  gap: clamp(6px, 2vw, 20px);
+  background: linear-gradient(160deg, #535849, #3b3f34);
+  border: 1px solid #757c66;
+  border-radius: 14px;
+  box-shadow:
+    inset 0 1px 0 #ffffff24,
+    0 14px 32px #00000059;
+  padding: clamp(8px, 1.5vw, 14px);
+  gap: clamp(8px, 1.8vw, 16px);
 }
 .screen {
   position: relative;
   flex: 1;
   min-width: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  box-shadow:
+    inset 0 0 0 2px #23271f,
+    0 2px 10px #00000066;
 }
 canvas {
   display: block;
@@ -81,7 +124,8 @@ canvas {
   align-items: center;
   flex-direction: column;
   gap: 14px;
-  background: #0e100fc7;
+  background: #0e120fd4;
+  backdrop-filter: blur(2px);
   text-align: center;
 }
 .screen strong {
@@ -94,30 +138,42 @@ canvas {
 #action,
 .fire {
   color: #211c10;
-  background: #e9be51;
+  background: linear-gradient(180deg, #f3ca60, #dda93a);
+  border-color: #ffe28c;
   font-weight: bold;
 }
 .screen > div[hidden] {
   display: none;
 }
 aside {
-  width: 94px;
+  width: 100px;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 3vw, 30px);
-  padding: 12px 2px;
+  gap: 10px;
+  padding: 2px 0;
   color: #fff;
+}
+aside > div {
+  background: #161b15;
+  border: 1px solid #4d5543;
+  border-radius: 8px;
+  padding: 6px 8px;
+  box-shadow: inset 0 2px 5px #00000066;
 }
 aside label,
 aside b {
   display: block;
 }
 aside label {
-  font-size: 12px;
+  font-size: 11px;
+  color: #9ba38e;
+  letter-spacing: 0.05em;
 }
 aside b {
-  font-size: 24px;
-  color: #ffe6a5;
+  font-size: 21px;
+  color: #ffe59e;
+  text-shadow: 0 0 8px #f0be4a38;
+  font-variant-numeric: tabular-nums;
 }
 aside button {
   margin-top: auto;
@@ -198,11 +254,16 @@ footer {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
-    padding: 2px 4px;
+    padding: 2px 2px;
     gap: 4px;
   }
+  aside > div {
+    padding: 4px 6px;
+    flex: 1;
+    text-align: center;
+  }
   aside b {
-    font-size: 17px;
+    font-size: 15px;
   }
   aside button {
     margin: 0;
