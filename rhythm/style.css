@@ -1,0 +1,83 @@
+*{box-sizing:border-box}
+:root{color-scheme:dark;font:16px/1.55 system-ui,"PingFang SC",sans-serif;background:#091425;color:#f7f5e9}
+body{
+  --gutter:20px;
+  margin:auto;max-width:1000px;height:100vh;height:100dvh;
+  display:grid;grid-template-rows:auto minmax(0,1fr);
+  padding:env(safe-area-inset-top) max(var(--gutter),env(safe-area-inset-right))
+    max(8px,env(safe-area-inset-bottom)) max(var(--gutter),env(safe-area-inset-left));
+}
+main{display:grid;grid-template-rows:minmax(300px,1fr) auto;min-width:0}
+
+button,select,a{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+a{text-decoration:none}
+button,select{background:transparent;border:none;padding:0;min-height:44px}
+button:hover,a:hover{filter:brightness(1.18)}
+header,.links,.labels,label,#week div{display:flex;align-items:center;justify-content:space-between}
+header{height:66px;font-size:14px;color:#bee1db}
+header strong{color:#fff;font-size:17px;letter-spacing:.12em}
+.scene{display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);border-radius:26px;overflow:hidden;background:radial-gradient(ellipse at center,#1a3652,#0e2038 80%);border:1px solid #2b4663}
+canvas{contain:size;width:100%;height:100%;min-height:0;min-width:0;max-height:100%;max-width:100%;background:#07142766}
+.legend{display:flex;gap:24px;justify-content:center;font-size:14px;font-weight:650;margin-bottom:12px;color:#63efcf}
+.legend span:first-child,.scene[data-action=hold] h1,.scene[data-action=lift] h1{color:#ffcf69}
+h1{color:#f1faff}
+.scene[data-action=release] h1,.scene[data-action=rest] h1{color:#63efcf}
+#meta{font-variant-numeric:tabular-nums}
+#sound[aria-pressed=true]{color:#83f4d2}
+.cue{grid-row:1;padding:clamp(8px,1.6vh,20px) 6px;text-align:center}
+#meta{color:#9bdece;font-size:14px;letter-spacing:.15em}
+h1{font-size:clamp(28px,min(6vw,4.5vh),44px);letter-spacing:.05em;margin:6px 0}
+p{margin:0;color:#c0dcd9;font-size:15px}
+.meter{padding:clamp(8px,1.6vh,20px) 7%}
+.labels{font-size:14px;font-variant-numeric:tabular-nums}
+#bars{display:flex;gap:5px;margin-top:10px}
+#bars span{height:5px;flex:1;border-radius:5px;background:#ffffff32;overflow:hidden}
+#bars i{display:block;height:100%;background:#97ebd8}
+.controls{width:min(100%,520px);margin:8px auto;text-align:center}
+#plan{font-size:15px;color:#c5e8e0;margin:2px auto 8px}
+#plan:enabled::after{content:"  ⚙";color:#86ddc9}
+.row{display:flex;gap:10px}
+#start,.primary,#stop{background:#a6efd8;color:#073a36;border-radius:17px;font-size:18px;font-weight:650;width:100%;min-height:56px}
+#stop{width:32%;background:#22464d;color:white}
+.safe{font-size:13px;margin:14px auto;color:#b5cfcc}
+.links{border-top:1px solid #ffffff23;padding-top:5px;font-size:14px;color:#a6e6d9}
+dialog{width:min(420px,92vw);padding:24px;border-radius:22px;border:1px solid #427070;background:#103940;color:white;max-height:88svh}
+dialog::backdrop{background:#011319b8}
+h2{margin:0}
+dialog p{margin:14px 0}
+dialog a{color:#acf5d9;text-decoration:underline}
+label,#week div{border-bottom:1px solid #ffffff24;padding:7px 0}
+select{background:#214e53;border-radius:10px;padding:0 10px;min-width:90px}
+.primary{margin-top:16px}
+h1{transition:color .65s ease}
+@media(max-width:560px){
+ body{--gutter:12px}
+ header{height:54px;padding:0 4px}
+ .controls{margin:4px auto}
+ .safe{font-size:12px}
+}
+@media(max-height:750px){
+ header{height:44px}
+ h1{font-size:25px;margin:1px}
+ .cue{padding:6px}
+ .meter{padding:6px 5% 10px}
+ .legend{margin-bottom:4px}
+ #bars{margin-top:5px}
+ .controls{margin:0 auto}
+ #plan{margin:0}
+ #start,#stop{min-height:46px}
+ .safe{margin:6px auto}
+ .links{padding-top:0}
+}
+@media(orientation:landscape) and (max-height:600px) and (min-width:520px){
+ body{--gutter:10px;max-width:1150px}
+ main{grid-template-columns:minmax(0,1fr) clamp(222px,35%,330px);grid-template-rows:minmax(220px,1fr);gap:14px}
+ .controls{align-self:center}
+ .cue{padding:4px}
+ #meta{display:none}
+ #tip,.links,#plan{font-size:13px}
+ .legend{font-size:12px;gap:14px}
+ .safe{margin:10px auto;font-size:12px}
+ .meter{padding:4px 6% 8px}
+ .labels{font-size:12px}
+}
