@@ -1,7 +1,7 @@
-const CACHE = 'zhuo-space-v14';
+const CACHE = 'zhuo-space-v15';
 const pages = [
   '/', '/junqi/', '/tiaoqi/', '/saolei/', '/wuziqi/', '/sudoku/', '/tank-game/',
-  '/rhythm/', '/feed-game/', '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'
+  '/rhythm/', '/number-game/', '/hanzi-game/', '/child-app/', '/wine/', '/diplay/'
 ];
 
 function files(folder, names) {
