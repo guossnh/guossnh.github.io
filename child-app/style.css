@@ -127,3 +127,10 @@
     height: 58px;
   }
 }
+
+@media (prefers-color-scheme: dark) {
+  .item,.group,.car {background:var(--panel);box-shadow:0 3px #0a1310}
+  .item.counted,.group.correct {background:#24563e}
+  #basket,.car {background:#503c1f;color:#ffe29b}
+  .balloon {background:#60363d;color:#ffdbd9}
+}

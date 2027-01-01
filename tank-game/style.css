@@ -821,3 +821,9 @@ summary {
   left: auto;
   right: 1%;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {color-scheme:dark;background:#0b0e0a}
+  body {background:radial-gradient(circle at 50% 0%,#192016,#0b0e0a 65%)}
+  #action,.fire {background-color:#d9b35b}
+}

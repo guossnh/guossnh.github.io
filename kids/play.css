@@ -240,3 +240,32 @@ footer {
 #word-list td {
   padding: 3px;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --ink:#e8f2ec;
+    --secondary:#b7cdc3;
+    --blue:#98cfff;
+    --green:#91e1bf;
+    --panel:#223731;
+    --edge:#47645b;
+  }
+  html,body {background:#101d1a;color:#e8f2ec}
+  header,footer,td,th {border-color:var(--edge)}
+  .progress {background:#314942}
+  .primary {background:#24664e;color:#fff}
+  .primary:disabled,.primary:disabled:hover,.listen:disabled,
+  .choices[aria-busy="true"] .choice:not(.correct):not(.tried) {background:#2a3934;color:#a0b5ac}
+  select,.pill,.choice,.answer {background:var(--panel);border-color:var(--edge)}
+  .choice,.answer {box-shadow:0 4px #0a1310}
+  .choice.tried,.answer.tried {background:#1a2925;color:#99ada5}
+  .icon-button:hover,.choice:hover:not(:disabled),.listen {background:#28473e}
+  .choice.hint {background:#544225;border-color:#eeb859}
+  .choice.correct,.answer.correct {background:#204f3b;color:#adffd2;border-color:#79dba8}
+  #collection,.stickers span {background:#513e1e;color:#ffe299}
+  .stickers .locked {background:#2c4039;color:#b2c3bc}
+  dialog,.dialog-heading {background:#172a24}
+  dialog::backdrop {background:#030d09b8}
+  .reset {background:#392021;color:#ffada7;border-color:#965a59}
+}

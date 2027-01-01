@@ -15,7 +15,7 @@ const defaults = [
 ];
 const options = {
   layout: "auto",
-  night: false,
+  night: "auto",
   sound: true,
   vibration: true,
   reminder: "0",
@@ -307,8 +307,18 @@ function updateCard(card, p) {
     paused || p.away || !p.currentDrinks;
   card.querySelector(".increase").disabled = paused || p.away;
 }
+const systemDark = matchMedia("(prefers-color-scheme: dark)");
+function applyAppearance() {
+  const dark = options.night === "dark" || (options.night === "auto" && systemDark.matches);
+  document.documentElement.classList.toggle("dark", dark);
+  document.documentElement.style.colorScheme = dark ? "dark" : "light";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#111317" : "#f2f2f7";
+}
+systemDark.addEventListener("change", applyAppearance);
+window.addEventListener("pageshow", applyAppearance);
+
 function render() {
-  document.documentElement.classList.toggle("dark", options.night);
+  applyAppearance();
   document.body.classList.toggle(
     "compact",
     options.layout === "compact" ||
@@ -777,6 +787,8 @@ function remind() {
   }
 }
 load();
+// The former checkbox stored false even when the user never changed it.
+if (typeof options.night === "boolean") options.night = options.night ? "dark" : "auto";
 if (!players.length)
   players = defaults.slice(0, 5).map((name) => player({ name }));
 for (const key of Object.keys(options)) {

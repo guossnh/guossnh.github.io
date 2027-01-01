@@ -4,7 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>酒桌记录器 - 干杯时刻</title>
-    <script src="/navigation.js?v=2"></script>
+    <meta name="color-scheme" content="light dark">
+    <meta name="theme-color" content="#f2f2f7">
+    <script src="/navigation.js?v=3"></script>
     <style>
         * {
             margin: 0;
@@ -576,15 +578,16 @@
     </style>
     <script>
 var _hmt = _hmt || [];
-(function() {
+window.addEventListener("load", function() {
   var hm = document.createElement("script");
+  hm.dataset.optional = "true";
   hm.src = "https://hm.baidu.com/hm.js?b060bfbd8d6ee4fe797aff7a0e58b37b";
   var s = document.getElementsByTagName("script")[0]; 
   s.parentNode.insertBefore(hm, s);
-})();
+}, {once: true});
 </script>
 
-    <link rel="stylesheet" href="counter.css">
+    <link rel="stylesheet" href="counter.css?v=night1">
 </head>
 <body>
 <main class="container">
@@ -608,7 +611,7 @@ var _hmt = _hmt || [];
   <header><h2>设置</h2><button data-close>完成</button></header>
   <section class="options">
     <label>布局<select id="layout"><option value="auto">自动 · 7 人起紧凑</option><option value="normal">标准</option><option value="compact">紧凑</option></select></label>
-    <label>夜间模式<input type="checkbox" id="night"></label>
+    <label>外观<select id="night"><option value="auto">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
     <label>操作音效<input type="checkbox" id="sound"></label>
     <label id="vibrationRow">震动反馈<input type="checkbox" id="vibration"></label>
     <label>屏幕常亮<input type="checkbox" id="keepScreenOn"></label>
@@ -640,5 +643,5 @@ var _hmt = _hmt || [];
   <a id="download" download="本场记录.png">保存图片</a>
 </dialog>
 <dialog id="water"><h2>喝点水，休息一下</h2><button data-close>知道了</button></dialog>
-<script src="counter.js"></script>
+<script src="counter.js?v=night1"></script>
 </body></html>

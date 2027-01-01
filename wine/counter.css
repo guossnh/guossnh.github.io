@@ -306,3 +306,7 @@ summary {
     padding: 6px;
   }
 }
+
+.dark .drink-btn.increase {background:#196841;color:#effff2}
+.dark .drink-btn.increase:active {background:#115439}
+.dark .player-card.settle-flash::after {opacity:.35}

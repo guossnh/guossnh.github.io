@@ -36,3 +36,15 @@ main {display:grid;grid-template-columns:minmax(0,min(64svh,690px)) 300px;gap:cl
   .scores i {width:20px;height:20px}
   .scores b {font-size:17px}
 }
+
+@media (prefers-color-scheme: dark) {
+  #round,small {color:var(--muted)}
+  .scores {border-color:var(--edge)}
+  #table {background:#634834;box-shadow:inset 0 0 0 3px #986f49,0 5px #39291c}
+  #star {opacity:.52}
+  #star polygon:last-child {fill:#bfa27f}
+  #grid {stroke:#392518;stroke-opacity:.85}
+  #holes circle {stroke:#452d1f}
+  #trail {stroke:#a6e9ff}
+  .cell.target::after {background:#134f3d;box-shadow:0 0 0 3px #b7ffce}
+}

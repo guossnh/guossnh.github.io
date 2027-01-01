@@ -90,3 +90,10 @@ h1{transition:color .65s ease}
  .meter{padding:4px 6% 8px}
  .labels{font-size:12px}
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {background:#050e18}
+  .scene {background:radial-gradient(ellipse at center,#132b41,#0a1829 80%);border-color:#203c54}
+  #start,.primary {background:#82cfbc}
+  dialog {background:#0c2a30}
+}

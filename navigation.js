@@ -65,6 +65,11 @@
       button {cursor:pointer;touch-action:manipulation;margin-top:16px;
         border:0;border-radius:12px;padding:10px 24px;background:#ffda8b;color:#173f35;font:inherit}
       @media(prefers-reduced-motion:reduce){.bar::after{animation:none}.bar{transition:none}}
+      @media (prefers-color-scheme:dark) {
+        section {background:radial-gradient(circle at 50% 40%,#193e34,transparent 65%),#0c1a17}
+        .mark {background:#e9c47d}
+        .bar {background:#deb769}
+      }
     </style>
     <section>
       <div class="mark" aria-hidden="true">卓</div>
@@ -183,6 +188,7 @@
     if (
       link ||
       event.target.getAttribute?.('src') === '/pwa.js' ||
+      event.target.dataset?.optional === 'true' ||
       !event.target.matches?.('script[src],link[rel=stylesheet]')
     )
       return;

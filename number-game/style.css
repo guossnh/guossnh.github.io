@@ -62,3 +62,19 @@ h1{margin:2svh 0 1svh;font-size:clamp(23px,min(6.6vw,4.4svh),42px)}
  #tree{width:min(90vw,46svh)}
  #hint{margin-top:10px}
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {color-scheme:dark;--ink:#e0eaff;--blue:#a4c7ff;--paper:#141e30}
+  body {background:radial-gradient(#2d4057 1px,transparent 1.5px) center/22px 22px,var(--paper)}
+  header a,#sound,nav,#choices button {
+    background:#253753;border-color:#587196;box-shadow:0 3px #090f1a;
+  }
+  #choices button:hover {background:#384e70}
+  nav [aria-pressed=true],#choices .next {background:#3859be}
+  #tree b {color:#18243c;border-color:#0c1423;box-shadow:0 1.6cqw #080e19}
+  #tree b.blank {color:var(--blue);background:#223454}
+  #stars svg {fill:#253753}
+  #stars .earned {fill:#ffc947}
+  .dot {border-color:#0e182b}
+  #message,.dot-op {color:#bdcfe7}
+}

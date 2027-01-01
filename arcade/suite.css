@@ -100,3 +100,26 @@ button:focus-visible,a:focus-visible {outline:3px solid #d99028;outline-offset:2
   .game-bar #sound {width:34px}
   .game-bar div button:last-child {padding-inline:6px}
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --paper: #101b19;
+    --surface: #1b2b28;
+    --text: #e3eee8;
+    --ink: #9ce3c1;
+    --muted: #afc4bb;
+    --edge: #435a53;
+    --tint: #203e34;
+    --track: #283b36;
+  }
+  html {background: var(--paper)}
+  .game-page :is(#reset,#new,#tools [aria-pressed=true],dialog form button:last-child),
+  #board-fullscreen {background:#26654f;color:#f4fff8;border-color:#55987c}
+  .game-page :is(#levels,.switch) button[aria-pressed=true] {background:#365f51;color:#f0fff6}
+  .game-bar #sound {filter:brightness(2.9) saturate(.65)}
+  .game-bar #sound:hover {background-color:#101915}
+  .game-bar img {background:#b4c9bf;border-radius:9px}
+  .game-page dialog {border:1px solid var(--edge)}
+  .game-page dialog::backdrop {background:#020b09b8}
+}
